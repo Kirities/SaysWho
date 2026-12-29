@@ -52,7 +52,7 @@ function goto(i) {
 function check(i) {return inspect(texts[i],questions[i].expected_count);}
 function identity() {
   const n=logo();
-  return el('div','brand',n,'Scope');
+  return el('div','brand',n,'SaysWho');
 }
 function promptBox() {
   const q=questions[step];
@@ -127,7 +127,7 @@ function results(){
     el('div','row flow',btn(t('revise'),'back',()=>goto(0),icon('left',15),t('revise')),copy),fallback);
 }
 function render(){
-  document.documentElement.lang=zh?'zh-CN':'en';document.title='Scope · '+t('title');
+  document.documentElement.lang=zh?'zh-CN':'en';document.title='SaysWho · '+t('title');
   const top=el('header','row',identity(),el('div','actions',
     btn(zh?'English':'简体中文','back',()=>{if(!busy){zh=!zh;render();}}),
     btn(t(confirming?'confirm':'again'),'reset',reset)));

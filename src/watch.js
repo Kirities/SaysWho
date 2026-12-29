@@ -1,7 +1,7 @@
 import {id, clean, model} from './model.js';
 import {decoder,eventReader,requestInfo,socketItems,urlFor} from './stream.js';
 
-export const eventKey = 'scope-route-report-v1';
+export const eventKey = 'sayswho-route-report-v1';
 export const chatFromPath = path => id(path.match(/(?:^|\/)c\/([a-zA-Z0-9_-]+)(?:[/?#]|$)/)?.[1]);
 const idleLimit = 10 * 60 * 1000;
 const maxBytes = 3 * 1024 * 1024;

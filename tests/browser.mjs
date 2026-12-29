@@ -83,7 +83,7 @@ try {
   const extURL=sw.url().replace(/worker\.js$/,'');
   await expectText(p,'.pill','仅有页面标签');
   const site=await context.newPage();await site.goto('https://example.org/c/alpha');
-  assert.equal(await site.locator('#scope-route-indicator').count(),0);await site.close();
+  assert.equal(await site.locator('#sayswho-route-indicator').count(),0);await site.close();
   await p.bringToFront();
   await p.locator('textarea').focus();
   await request(p,'match');await expectText(p,'.pill','Astra');
@@ -170,7 +170,7 @@ try {
   assert.equal(seen.filter(([kind])=>kind==='handoff').length,1);
   console.log('MV3 • responsive bounds and preferences-only local storage');
   await p.close();
-  const preview=await localPage('Scope-Preview.html',{width:1250,height:760});
+  const preview=await localPage('SaysWho-Preview.html',{width:1250,height:760});
   for(const [opt,text] of [['same','模型标识一致'],['auto','自动选择'],['unconfirmed','路由未确认'],['conflict','字段互相矛盾'],['different','模型标识不同']]){
     await preview.locator('[data-option="'+opt+'"]').click();await expectText(preview,'.card h2',text);
   }
@@ -193,7 +193,7 @@ try {
   await langpage.goto(extURL+'lab.html');
   await tick(langpage,'textarea');
   await langpage.close();
-  const lab=await localPage('Scope-Lab.html',{width:375,height:780},'dark');
+  const lab=await localPage('SaysWho-Lab.html',{width:375,height:780},'dark');
   for(let k=0;k<3;k++) {
     const nums=Array.from({length:320},(_,i)=>1+((i*i*17+31*i+7*k+23)%355)).join(',');
     await lab.locator('textarea').fill(nums);
@@ -211,7 +211,7 @@ const bare=await chromium.launch({channel:'chromium',headless:true,executablePat
 try{
   const p=await bare.newPage({locale:'en-US'});watch(p);
   await p.route('**/*',r=>r.request().method()==='POST'?r.fulfill({contentType:'text/event-stream',body:sample(b)}):r.fulfill({contentType:'text/html',body:fixtureHTML}));
-  await p.addInitScript({path:'dist/Scope.user.js'});
+  await p.addInitScript({path:'dist/SaysWho.user.js'});
   await p.goto('https://chatgpt.com/c/single');await request(p,'diff');await expectText(p,'.pill','Model IDs differ');
   assert.equal(await p.evaluate(()=>Object.keys(localStorage).length),0);
   assert.deepEqual(errors,[]);console.log('Standalone userscript • page-world execution');

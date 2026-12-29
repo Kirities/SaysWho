@@ -7,7 +7,7 @@ Use English for code comments, issues, reviews and main documentation. Keep loca
 1. Install Node.js 22.12 or newer, npm, and the .NET 8 SDK for desktop work. Run `npm ci`.
 2. Run `npm run build`. The unpacked extension is in `dist/extension`. The standalone files require no server.
 3. Run `npx playwright install chromium --no-shell` followed by `npm run verify`. The suite uses a temporary browser profile and intercepted synthetic responses. It needs no account or API key. Set `CHROMIUM_PATH` only to a compatible test executable.
-4. Run `npm run test:windows-core` and `npm run build:windows`. On Windows, run `windows/bin/Release/net48/Scope.exe --self-test` for a native WPF layout check.
+4. Run `npm run test:windows-core` and `npm run build:windows`. On Windows, run `windows/bin/Release/net48/SaysWho.exe --self-test` for a native WPF layout check.
 5. Run `npm run release` to package the current outputs. Inspect `release/SHA256SUMS.txt` and test the extracted archives before publishing a release.
 
 ## Design constraints
@@ -21,4 +21,4 @@ Use English for code comments, issues, reviews and main documentation. Keep loca
 
 ## Bug reports
 
-Describe the client, OS, version, expected result and observed result. Substitute sample model strings or use a redacted Scope report. Do not include real conversations, HAR files, tokens or exact account details. For a security or privacy concern, use a private reporting channel if available.
+Describe the client, OS, version, expected result and observed result. Substitute sample model strings or use a redacted SaysWho report. Do not include real conversations, HAR files, tokens or exact account details. For a security or privacy concern, use a private reporting channel if available.

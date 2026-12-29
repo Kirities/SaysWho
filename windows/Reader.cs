@@ -4,7 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
 
-namespace Scope
+namespace SaysWho
 {
     // Run on a background MTA thread. No invocation patterns or input simulation.
     internal sealed class Reader

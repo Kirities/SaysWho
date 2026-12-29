@@ -33,7 +33,7 @@ export function panel(root,api,mode='page') {
   const doc=root.ownerDocument, win=doc.defaultView;
   const {el,button,span,ico}=elementFactory(doc);
   const sheet=el('style'); sheet.textContent=css;
-  const glass=el('section','scope '+mode);
+  const glass=el('section','sayswho '+mode);
   const screen=el('div','screen'), live=el('div','visually-hidden');
   live.setAttribute('role','status'); live.setAttribute('aria-live','polite');
   glass.append(screen,live); root.append(sheet,glass);
@@ -155,10 +155,10 @@ export function panel(root,api,mode='page') {
       rows.length?button('clear',t('clear'),()=>{api.clear();go();},ico('clear',15),t('clear')):null);
   }
   function card(row) {
-    const title=view==='history'?'recent':view==='settings'?'settings':'scope';
+    const title=view==='history'?'recent':view==='settings'?'settings':'brand';
     const header=el('header','bar',
       view==='home'&&!selected?logo(doc):action('back','back',()=>go(selected?'history':'home')),
-      el('h1','grow',view==='home'?(selected?t('history'):'Scope'):t(title)),
+      el('h1','grow',view==='home'?(selected?t('history'):'SaysWho'):t(title)),
       api.demo?span('demo-tag',t('demo')):null);
     if(view==='home') {
       if (selected) header.append(button('text-link',t('latest'),()=>go(),t('latest')));
@@ -185,7 +185,7 @@ export function panel(root,api,mode='page') {
     const shortValue=display(s.value).replace(' · Work','');
     const showValue=['label','different','liveDiff','unconfirmed','serverDiff','headerDiff','auto','unknown'].includes(s.code) && s.value;
     const brief=s.code==='same'?display(s.value):s.code==='running'?(row?.requested?display(row.requested):t('processing')):
-      s.code==='waiting'?'Scope':showValue?t(s.code)+' · '+shortValue:t(s.code);
+      s.code==='waiting'?'SaysWho':showValue?t(s.code)+' · '+shortValue:t(s.code);
     const mini=prefs.compact && s.code!=='different';
     const info=t('expand')+' · '+t(s.code);
     const b=button('pill'+(mini?' tiny':''),info,()=>go(),

@@ -1,4 +1,4 @@
-# How Scope interprets evidence
+# How SaysWho interprets evidence
 
 A picker label, a requested model, a reported route, and a behavioral similarity score answer different questions. If two backends produce the same observable records, a local monitor cannot distinguish them from those records alone.
 
@@ -19,7 +19,7 @@ The desktop companion uses public [Microsoft UI Automation](https://learn.micros
 
 ## Optional independent test
 
-Scope uses ModelTrace's local challenge generator and default open-set decision rule. Three separate samples are required. Identical submissions, simple repeating blocks, excessive arithmetic sequences and invalid inputs are rejected before scoring. Unknown-source weight and near ties can lead to an inconclusive result. The weights are model-dependent statistical outputs, not a measured probability of which hardware or model served an earlier request. User settings, sampling, context, date, different routes between probes and missing library models affect interpretation.
+SaysWho uses ModelTrace's local challenge generator and default open-set decision rule. Three separate samples are required. Identical submissions, simple repeating blocks, excessive arithmetic sequences and invalid inputs are rejected before scoring. Unknown-source weight and near ties can lead to an inconclusive result. The weights are model-dependent statistical outputs, not a measured probability of which hardware or model served an earlier request. User settings, sampling, context, date, different routes between probes and missing library models affect interpretation.
 
 ## Research notes
 
@@ -29,7 +29,7 @@ Official documentation describes products and API contracts. Community links bel
 | --- | --- |
 | [OpenAI's model picker guide](https://help.openai.com/en/articles/20001354-choosing-a-model-in-chatgpt) | The slider, named selection and reasoning level are distinct. Automatic reasoning can be expected. |
 | [Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) | The optional, deprecated `system_fingerprint` refers to backend configuration. It cannot identify arbitrary web replies. |
-| [Codex app-server notifications](https://learn.chatgpt.com/docs/app-server) and [persistence policy](https://github.com/openai/codex/blob/8eb11e410dab255ba2cb9ab4545b73e4805a3e1a/codex-rs/rollout/src/policy.rs) | `model/rerouted` exists for supported clients and is transient. Absence in local history is inconclusive. Scope does not open a separate Codex session. |
+| [Codex app-server notifications](https://learn.chatgpt.com/docs/app-server) and [persistence policy](https://github.com/openai/codex/blob/8eb11e410dab255ba2cb9ab4545b73e4805a3e1a/codex-rs/rollout/src/policy.rs) | `model/rerouted` exists for supported clients and is transient. Absence in local history is inconclusive. SaysWho does not open a separate Codex session. |
 | [ChatGPT Route Inspector](https://github.com/Liu-Bot24/chatgpt-route-inspector) and its [verification guide](https://github.com/Liu-Bot24/chatgpt-route-inspector/blob/e674207f35838d564b8c6a7742f5c3367cbbc643/docs/chrome-manual-verification.md) | Distinguish requested, resolved and assistant labels. The stream can hand off to a topic. |
 | [Model Downgrade Monitor](https://github.com/DAIORANGE/chatgpt-model-downgrade-monitor) and [Model Route Inspector](https://github.com/Liuxd-1230/model-route-inspector) | Offer a page script and readable model fields without inferring identity from response speed. |
 | [ModelTrace](https://github.com/xqy2006/ModelTrace) and [Dubias](https://github.com/Ikaleio/dubias) | Behavioral sampling is an optional, separately labeled test. Repeated samples consume ordinary usage. |
@@ -42,4 +42,4 @@ Official documentation describes products and API contracts. Community links bel
 - [Research task attribution](https://github.com/Liu-Bot24/chatgpt-route-inspector/issues/6) and [overlay obstruction](https://github.com/Liu-Bot24/chatgpt-route-inspector/issues/1) motivated a multi-stage state and a draggable compact indicator.
 - [Browser-session discrepancies](https://github.com/openai/codex/issues/39861), [Windows reports](https://github.com/openai/codex/issues/71282), and [requests for provider-reported IDs](https://github.com/openai/codex/issues/33880) illustrate why transport evidence, app controls and separate diagnostic trials must stay distinct.
 
-For public deployments, review the [service terms](https://openai.com/policies/terms-of-use/) and applicable browser-store or workspace rules. Scope is an independent local diagnostic tool.
+For public deployments, review the [service terms](https://openai.com/policies/terms-of-use/) and applicable browser-store or workspace rules. SaysWho is an independent local diagnostic tool.

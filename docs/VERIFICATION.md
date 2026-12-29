@@ -1,6 +1,6 @@
-# Verification for 0.1.0
+# Verification for 0.2.0
 
-Tested in a Linux build environment on 2026-12-28 with Node.js 24, the .NET 8 SDK, Playwright 1.62.1 and Chrome for Testing 151.0.7922.34.
+Tested in a Linux build environment on 2026-12-29 with Node.js 24, the .NET 8 SDK, Playwright 1.62.1 and Chrome for Testing 151.0.7922.34.
 
 | Check | Result |
 | --- | --- |

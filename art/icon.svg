@@ -1,16 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
- <defs>
-  <linearGradient id="g" x1="0" y1="0" x2=".72" y2="1">
-   <stop stop-color="#6ee4ff"/><stop offset=".56" stop-color="#197efa"/><stop offset="1" stop-color="#4154db"/>
-  </linearGradient>
-  <linearGradient id="glare" x1="0" y1="0" x2="0" y2=".7">
-   <stop stop-color="white" stop-opacity=".36"/><stop offset="1" stop-color="white" stop-opacity="0"/>
-  </linearGradient>
- </defs>
- <rect x="5" y="5" width="246" height="246" rx="62" fill="url(#g)"/>
- <rect x="7" y="7" width="242" height="242" rx="60" fill="none" stroke-width="4" stroke="url(#glare)"/>
- <g stroke="white" stroke-width="17.4" stroke-linecap="round" fill="none">
-   <path d="M207 117a80 80 0 1 1-55-65"/>
-   <path d="M128 128 200 56M128 98a30 30 0 1 0 30 30"/>
- </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><path d="M128 4C181 4 208 4 230 26S252 75 252 128 252 208 230 230 181 252 128 252 48 252 26 230 4 181 4 128 4 48 26 26 75 4 128 4Z" fill="#1d1d1f"/><g fill="#ffffff" color="#ffffff"><path transform="rotate(-42 128 128)" fill-rule="evenodd" d="M30 128a60 60 0 1 0 120 0 60 60 0 1 0-120 0z M106 128a60 60 0 1 0 120 0 60 60 0 1 0-120 0z"/></g></svg>

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Scope
+namespace SaysWho
 {
     // This file is independent of Windows. The same classifier runs in the portable tests.
     public static class Labels

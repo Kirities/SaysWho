@@ -72,7 +72,7 @@ export function receipt(row) {
   const r = clean(row);
   if (!r) return null;
   const {key, ...fields} = r;
-  return {schema:'scope/1', time:new Date(fields.at).toISOString(), result:result(r).code,
+  return {schema:'sayswho/1', time:new Date(fields.at).toISOString(), result:result(r).code,
     source:fields.mode, state:fields.phase, model:fields.requested || null,
     thinking_effort:fields.effort || null, resolved_model_slug:fields.resolved,
     server_ste_model_slug:fields.server, model_headers:fields.header, assistant_model_slug:fields.label || null,

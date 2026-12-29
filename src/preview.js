@@ -3,7 +3,7 @@ import {translator} from './i18n.js';
 import {logo} from './icons.js';
 import {captureBook} from './watch.js';
 import {decoder,eventReader} from './stream.js';
-const {el,button,ico,span}=elementFactory(document);
+const {el,button,span}=elementFactory(document);
 let zh=/^zh/i.test(navigator.language), t;
 let prefs=preferences({theme:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light',lang:zh?'zh':'en'});
 const tr=(one,two)=>zh?one:two;
@@ -42,13 +42,13 @@ function init() {
   t=translator(prefs.lang);
   document.documentElement.lang=t.lang;
   document.documentElement.dataset.theme=prefs.theme;
-  document.title='Scope · '+tr('交互预览','Interactive preview');
-  const brand=el('div','brand',logo(),'Scope',span('tag',tr('交互预览','Preview')));
+  document.title='SaysWho · '+tr('交互预览','Interactive preview');
+  const brand=el('div','brand',logo(),'SaysWho',span('tag',tr('交互预览','Preview')));
   const lang=button('nav-tool',zh?'English':'中文',()=>{zh=!zh;prefs.lang=zh?'zh':'en';init();},zh?'English':'中文');
   const theme=prefs.theme==='light'?t('dark'):t('light');
   const swap=button('nav-tool',theme,()=>{prefs.theme=prefs.theme==='light'?'dark':'light';init();},span('moon'),theme);
   bar=el('header','',brand,el('div','tools',lang,swap));
-  const headline=el('h1','',tr('每轮回复，','A clearer look'),el('br',''),span('',tr('看清模型标识。','at each reply.')));
+  const headline=el('h1','',tr('这条回复，','Which model'),el('br',''),span('',tr('谁答的？','answered?')));
   const explain=el('p','blurb',tr('点选一种场景，查看请求和响应的模型标识。展开「检测依据」可以核对原始字段。','Choose a scenario to compare the request and response. Open Evidence to inspect the reported IDs.'));
   pills=el('div','choices');
   for(const [key,title] of [
@@ -61,8 +61,7 @@ function init() {
   const copy=el('div','intro',headline,explain,pills);
   const slot=el('div','slot');
   const stage=el('div','stage',slot);
-  const foot=el('footer','',span('note',ico('shield',15),tr('全部为模拟数据。预览不会连接 ChatGPT，也不会消耗额度。','All data is simulated. No ChatGPT connection or usage.')),span('version','Scope  0.1'));
-  document.querySelector('#shell').replaceChildren(bar,el('main','',copy,stage),foot);
+  document.querySelector('#shell').replaceChildren(bar,el('main','',copy,stage));
   modelBox=panel(slot.attachShadow({mode:'open'}),{
     current:()=>rows[0],rows:()=>rows,prefs:()=>prefs,demo:true,clear(){rows=[];},set(p){prefs=preferences({...prefs,...p});if(p.lang)zh=translator(p.lang).lang==='zh-CN';init();}
   },'preview');

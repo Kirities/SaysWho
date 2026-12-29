@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 · In development
+
+- Renamed Scope to SaysWho across browser, desktop and standalone tools.
+- Added the black and white overlapping circles icon and simplified the interactive preview.
+
 ## 0.1.0 · 2026-12-28
 
 Initial public-preview build.

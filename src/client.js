@@ -23,7 +23,7 @@ export function client({storage,send,listen,demo=false,root=null}) {
     if (pipWin && !pipWin.closed) {pipWin.focus(); return;}
     const w=await window.documentPictureInPicture.requestWindow({width:364,height:390,preferInitialWindowPlacement:true});
     pipWin=w;
-    w.document.title='Scope'; w.document.body.style.margin='0';
+    w.document.title='SaysWho'; w.document.body.style.margin='0';
     const slot=w.document.createElement('div');
     w.document.body.append(slot);
     pipUI=panel(slot.attachShadow({mode:'open'}),{...api,pip:null},'float');
@@ -63,7 +63,7 @@ export function client({storage,send,listen,demo=false,root=null}) {
   function init() {
     const host=root||document.createElement('div');
     if (!root) {
-      host.id='scope-route-indicator';document.documentElement.append(host);
+      host.id='sayswho-route-indicator';document.documentElement.append(host);
     }
     ui=panel(host.attachShadow({mode:'open'}),api);
     if(!demo) {

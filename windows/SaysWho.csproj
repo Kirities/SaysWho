@@ -2,16 +2,16 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>Scope</AssemblyName>
-    <RootNamespace>Scope</RootNamespace>
+    <AssemblyName>SaysWho</AssemblyName>
+    <RootNamespace>SaysWho</RootNamespace>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.0</Version>
-    <Title>Scope · Model Monitor</Title>
-    <Company>Scope contributors</Company>
+    <Version>0.2.0</Version>
+    <Title>SaysWho · Model Monitor</Title>
+    <Company>SaysWho contributors</Company>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>../art/scope.ico</ApplicationIcon>
+    <ApplicationIcon>../art/sayswho.ico</ApplicationIcon>
     <Deterministic>true</Deterministic>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <DebugType>none</DebugType>

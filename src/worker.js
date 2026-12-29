@@ -16,8 +16,8 @@ chrome.runtime.onMessage.addListener((msg,origin)=>{
     chrome.storage.local.get(['notify','quiet','lang']).then(p=>{
       if(!p.notify || p.quiet)return;
       const t=translator(p.lang);
-      return chrome.notifications.create('scope-'+tabId,{
-        type:'basic',iconUrl:chrome.runtime.getURL('icons/128.png'),title:'Scope · '+t('different'),
+      return chrome.notifications.create('sayswho-'+tabId,{
+        type:'basic',iconUrl:chrome.runtime.getURL('icons/128.png'),title:'SaysWho · '+t('different'),
         message:display(r.requested)+' → '+display(v.value),priority:0
       });
     }).catch(()=>{});

@@ -1,3 +1,4 @@
+import markSource from '../art/icon.svg';
 const lines = {
   clock:'M3 11a9 9 0 1 1 2.5 7.2 M3 5v6h5 M12 7v5l3 2',
   close:'M6 6l12 12 M18 6 6 18',
@@ -33,11 +34,20 @@ export function icon(name,size=18,doc=document) {
   svg.append(path);
   return svg;
 }
+// Draw the two paths directly so the mark works under restrictive page image policies.
+const paths=[...markSource.matchAll(/<path ([^>]+)\/>/g)].map(match=>
+  [...match[1].matchAll(/([a-z-]+)="([^"]+)"/g)].map(([,key,value])=>[key,value]));
 export function logo(doc=document) {
-  const mark = doc.createElement('span'); mark.className='mark'; mark.setAttribute('aria-hidden','true');
-  const svg=icon('good',24,doc);
-  svg.firstElementChild.setAttribute('d','M20 11a8 8 0 1 1-5.5-6.6 M12 12l7-7 M12 9a3 3 0 1 0 3 3');
-  svg.firstElementChild.setAttribute('stroke-width','1.75');
+  const mark=doc.createElement('span');
+  mark.className='mark'; mark.setAttribute('aria-hidden','true');
+  const svg=doc.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 256 256');
+  for(const attributes of paths) {
+    const path=doc.createElementNS(ns,'path');
+    path.setAttribute('fill','#fff');
+    for(const [key,value] of attributes)path.setAttribute(key,value);
+    svg.append(path);
+  }
   mark.append(svg);
   return mark;
 }

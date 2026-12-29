@@ -13,9 +13,9 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
-using static Scope.Copy;
+using static SaysWho.Copy;
 
-namespace Scope
+namespace SaysWho
 {
     internal static class Entry
     {
@@ -27,7 +27,7 @@ namespace Scope
                 var view = new MonitorWindow(true);
                 return view.TestView() ? 0 : 1;
             }
-            using (var single = new Mutex(true, @"Local\Scope.ModelMonitor.0.1", out var first))
+            using (var single = new Mutex(true, @"Local\SaysWho.ModelMonitor.0.2", out var first))
             {
                 if (!first) return 0;
                 var app = new Application {ShutdownMode=ShutdownMode.OnMainWindowClose};
@@ -44,7 +44,7 @@ namespace Scope
         private readonly DispatcherTimer timer = new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(1250) };
         private readonly Forms.NotifyIcon tray;
         private readonly System.Drawing.Icon glyph;
-        private readonly string labFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Scope-Lab.html");
+        private readonly string labFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"SaysWho-Lab.html");
         private Report current = new Report {State=Observation.Waiting,At=DateTime.Now};
         private bool small, historyView, paused, dark, reading, closed, timedOut, dragging;
         private DateTime started;
@@ -57,7 +57,7 @@ namespace Scope
             Width=386; SizeToContent=SizeToContent.Height; ShowInTaskbar=true;
             WindowStyle=WindowStyle.None; AllowsTransparency=true; ResizeMode=ResizeMode.NoResize;
             UseLayoutRounding=true; SnapsToDevicePixels=true; Topmost=true;
-            Title="Scope"; Background=Brushes.Transparent; ShowActivated=false;
+            Title="SaysWho"; Background=Brushes.Transparent; ShowActivated=false;
             FontFamily=new FontFamily("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI, Arial");
             TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
             TextOptions.SetTextRenderingMode(this,TextRenderingMode.ClearType);
@@ -72,7 +72,7 @@ namespace Scope
             if (!test)
             {
                 glyph=System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location);
-                tray=new Forms.NotifyIcon{Text="Scope", Icon=glyph,Visible=true};
+                tray=new Forms.NotifyIcon{Text="SaysWho", Icon=glyph,Visible=true};
                 tray.MouseClick+=(o,a)=>{ if(a.Button==Forms.MouseButtons.Left) Restore(); };
                 RefreshTray();
                 Loaded+=(o,e)=>{ timer.Start(); Tick(); };
@@ -149,13 +149,13 @@ namespace Scope
                 if(!File.Exists(labFile)) throw new FileNotFoundException();
                 Process.Start(new ProcessStartInfo(labFile){UseShellExecute=true});
             }
-            catch { MessageBox.Show(this,T("Open Scope-Lab.html from the extracted folder.","请从完整解压后的文件夹打开 Scope-Lab.html。"),"Scope"); }
+            catch { MessageBox.Show(this,T("Open SaysWho-Lab.html from the extracted folder.","请从完整解压后的文件夹打开 SaysWho-Lab.html。"),"SaysWho"); }
         }
         private void RefreshTray()
         {
             if(tray==null)return;
             var menu=new Forms.ContextMenuStrip();
-            menu.Items.Add(T("Show Scope","显示 Scope"),null,(o,e)=>Restore());
+            menu.Items.Add(T("Show SaysWho","显示 SaysWho"),null,(o,e)=>Restore());
             menu.Items.Add(paused?T("Resume","继续观察"):T("Pause","暂停观察"),null,(o,e)=>SwitchPaused());
             menu.Items.Add(Topmost?T("Unpin","取消置顶"):T("Keep on top","保持置顶"),null,(o,e)=>{Topmost=!Topmost;RefreshTray();});
             menu.Items.Add(dark?T("Light mode","浅色模式"):T("Dark mode","深色模式"),null,(o,e)=>{dark=!dark;RefreshTray();Draw();});
@@ -194,7 +194,7 @@ namespace Scope
             {
                 history.Insert(0,next);
                 if(history.Count>24)history.RemoveAt(24);
-                if(next.Warn && tray!=null) tray.ShowBalloonTip(4500,"Scope · "+Copy.Title(next.State),
+                if(next.Warn && tray!=null) tray.ShowBalloonTip(4500,"SaysWho · "+Copy.Title(next.State),
                     next.State==Observation.Changed ? next.Previous+" → "+next.Picker : next.Picker+" → "+next.Used,Forms.ToolTipIcon.Info);
             }
             if(!historyView)Draw();
@@ -271,13 +271,18 @@ namespace Scope
         private FrameworkElement Header()
         {
             var line=new DockPanel{Margin=new Thickness(3,0,1,12),Background=Brushes.Transparent};
-            var sign=Label("◎",20,Brushes.White,true);sign.HorizontalAlignment=HorizontalAlignment.Center;
-            var logo=Box(sign,8,new LinearGradientBrush(Color.FromRgb(85,188,255),Blue,65),new Thickness(0));
+            var circles=new GeometryGroup{FillRule=FillRule.EvenOdd,Transform=new RotateTransform(-42,128,128)};
+            circles.Children.Add(new EllipseGeometry(new Point(90,128),60,60));
+            circles.Children.Add(new EllipseGeometry(new Point(166,128),60,60));
+            circles.Freeze();
+            var tile=new Canvas{Width=256,Height=256};
+            tile.Children.Add(new System.Windows.Shapes.Path{Data=circles,Fill=Brushes.White});
+            var logo=Box(new Viewbox{Child=tile},7,new SolidColorBrush(Color.FromRgb(29,29,31)),new Thickness(0));
             logo.Height=logo.Width=26;logo.Margin=new Thickness(0,0,8,0);AddDocked(line,logo,Dock.Left);
             AddDocked(line,Button("×",T("Exit","退出"),Close,true),Dock.Right);
             AddDocked(line,Button("−",T("Compact view","收成胶囊"),()=>SetSmall(true),true),Dock.Right);
             AddDocked(line,Button(paused?"▷":"Ⅱ",paused?T("Resume","继续观察"):T("Pause","暂停观察"),SwitchPaused,true),Dock.Right);
-            var title=Label("Scope",17,Ink,true);HandleDrag(title,false);
+            var title=Label("SaysWho",17,Ink,true);HandleDrag(title,false);
             line.Children.Add(title);return line;
         }
         private FrameworkElement Card()

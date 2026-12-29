@@ -1,7 +1,7 @@
 import {clean,id,model,LIMIT} from './model.js';
 import {chatFromPath} from './watch.js';
 
-// A page-scoped ledger. Scope never persists message or conversation identifiers.
+// A page-scoped ledger. SaysWho never persists message or conversation identifiers.
 export class Ledger {
   constructor(path) {
     this.entries = []; this.ignored = new Set(); this.home = 0;
