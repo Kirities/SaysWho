@@ -7,7 +7,7 @@
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <LangVersion>latest</LangVersion>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <Title>SaysWho · Model Monitor</Title>
     <Company>SaysWho contributors</Company>
     <ApplicationManifest>app.manifest</ApplicationManifest>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 · 2026-12-30
+
+- Read nested server summaries in conversation streams, final JSON response objects and additional delta paths.
+- Surface a differing answer label even when the server echoes the requested model.
+- Recover a self-report from a synced chat when the matching question and answer are still visible. Keep unasked mentions, tool results and sibling branches out of the report.
+- Recognize more direct English and Chinese answers to model questions. Show a known runtime by name when the model ID is missing.
+
 ## 0.2.0 · 2026-12-30
 
 - Renamed Scope to SaysWho across browser, desktop and standalone tools.

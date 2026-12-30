@@ -1,6 +1,6 @@
 # SaysWho 模型观察窗
 
-**[下载 SaysWho 0.2.0 完整包](https://github.com/Kirities/SaysWho/raw/refs/heads/downloads/v0.2.0/SaysWho-0.2.0-All.zip)** · [浏览器版](https://github.com/Kirities/SaysWho/raw/refs/heads/downloads/v0.2.0/SaysWho-Browser-0.2.0.zip) · [Windows 版](https://github.com/Kirities/SaysWho/raw/refs/heads/downloads/v0.2.0/SaysWho-Windows-0.2.0.zip) · [最新版本](https://github.com/Kirities/SaysWho/releases/latest) · [English](README.md)
+**[下载 SaysWho 0.2.1 完整包](https://github.com/Kirities/SaysWho/raw/refs/heads/downloads/v0.2.1/SaysWho-0.2.1-All.zip)** · [浏览器版](https://github.com/Kirities/SaysWho/raw/refs/heads/downloads/v0.2.1/SaysWho-Browser-0.2.1.zip) · [Windows 版](https://github.com/Kirities/SaysWho/raw/refs/heads/downloads/v0.2.1/SaysWho-Windows-0.2.1.zip) · [最新版本](https://github.com/Kirities/SaysWho/releases/latest) · [English](README.md)
 
 每条回复，究竟是谁答的？SaysWho 会把请求里的模型名、服务端返回的路由和模型自报的名字放在一起，方便你一眼看出差异。默认只观察。它不会切换模型、刷新页面或重发消息。
 
@@ -38,6 +38,8 @@ Windows 版是未签名的实验版，通过系统辅助功能读取界面上的
 开关默认关闭。遇到能识别出的附件、重新生成、工具任务或严格输出格式时会跳过。如果你已经用中文或英文明确问过型号，也会直接读回答。对提示词有逐字要求时，可以关掉开关。
 
 点 **最近记录**，可以看到有多少轮拿到了路由、几次标识不同，以及自报与路由吻合的次数。只出现自报的轮次不参与吻合统计。Windows 原生小窗不修改输入，自动询问适用于网页扩展和用户脚本。
+
+如果你在手机或桌面客户端已经问过型号，等聊天记录同步后，用安装了扩展的浏览器打开这段对话。只要当时的问题和回复还在，SaysWho 就能尝试恢复自报型号。历史记录不会重新触发提醒。
 
 **其他使用场景**
 

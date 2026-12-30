@@ -7,7 +7,8 @@ export function askedForModel(parts) {
 
 const modelName=String.raw`(?:(?:chatgpt|gpt)[ -]?\d{1,2}(?:[.-]\d{1,2})?o?(?:[ -](?:astra|sol|terra|luna|pro|thinking|instant|codex|mini|nano|turbo)){0,2}(?:-wm)?|o[1-9]\d?(?:[ -](?:pro|mini))?|\d{1,2}\.\d{1,2}[ -](?:astra|sol|terra|luna))`;
 const intro=String.raw`(?:(?:本[轮次条]|这[条次轮])?(?:回复|回答|响应|作答)?(?:由|使用的|使用|来自|生成)?(?:的)?模型(?:名|名称|型号|版本|号)?(?:为|是)?|(?:本[轮次条]|这[条次轮])?(?:回复|回答|响应)?(?:由|使用了?|是)|我(?:用的是|是|使用的是|使用的模型是)|(?:reply |response |answer |my )?model(?: name| id| used)?(?: is)?|(?:this (?:reply|response|answer) (?:was |is )?)?(?:generated|answered|written|provided) by|i(?: am|'m|’m| am using| am running on| used)|sayswho)`;
-const declaration=new RegExp('^(?:'+intro+'[ ：:,，-]*)?('+modelName+')(?:[ ]*(?:生成|回复|作答|回答|提供|完成)(?:的)?)?[!！。.]?$','i');
+const direct=String.raw`(?:(?:本[次轮条]|这[次轮条])?(?:的)?(?:回答|回复|响应|作答)?(?:所)?(?:使用|采用|调用)(?:的模型|的型号|的)?(?:是|为)?|我是由\s*OpenAI\s*训练的|(?:i am |i'm |i’m )?chatgpt,? (?:running on|powered by)|(?:this |my )?(?:reply|answer|response) (?:used|uses|is from)|(?:the )?model for this (?:reply|answer|response)(?: is)?)`;
+const declaration=new RegExp('^(?:(?:'+intro+'|'+direct+')[ ：:,，-]*)?('+modelName+')(?: *(?:模型)? *(?:生成|回复|作答|回答|提供|完成)?(?:的)?)?[!！。.]?$','i');
 
 export function identify(text,tagged=false) {
   if(typeof text!=='string')return '';
@@ -16,7 +17,9 @@ export function identify(text,tagged=false) {
   const finalLine=tail.split(/\r?\n/).pop().trim();
   if(!finalLine || finalLine.startsWith('>') || /不确定|无法|可能|或许|not sure|probably|likely|maybe/i.test(finalLine))return '';
   const line=tagged?finalLine:finalLine.split(/(?:[。！？]|[.!?]\s+)\s*(?=\S)/).pop().trim();
-  const value=line.replace(/[*_\x60]/g,'').replace(/[‑–−‐]/g,'-').replace(/\s+/g,' ').trim();
+  const value=line.replace(/[*_\x60]/g,'').replace(/[‑–−‐—－]/g,'-').replace(/\s+/g,' ').trim()
+    .replace(/\s*[(（](?:high|low|medium|extra high|xhigh|extended|高|低|中|加长)[)）](?=[!！。.]?$)/i,'')
+    .replace(/\s*·\s*Work(?=[!！。.]?$)/i,'-wm');
   const hit=value.match(declaration);
   if(!hit)return '';
   return hit[1].toLowerCase().replace(/^chatgpt/,'gpt').replace(/^gpt[ -]?/,'gpt-').replace(/^\d/,'gpt-$&').replaceAll(' ','-');

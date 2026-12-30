@@ -71,7 +71,7 @@ export function eventReader(emit, bad) {
 
 // Only inspect schema-defined envelopes. Do not search arbitrary nested JSON,
 // message parts, assistant prose, function arguments, or stringified tool output.
-const terminals = ['message_stream_complete','stream_complete','conversation_complete'];
+const terminals = ['message_stream_complete','stream_complete','conversation_complete','turn_complete'];
 const transfers = ['stream_handoff','subscribe_ws_topic','resume_sse_endpoint'];
 const allowed = new Set(['model_slug','resolved_model_slug','default_model_slug','requested_model_slug',
   'turn_exchange_id','working_turn_id','request_id','conversation_id','harness','runtime_source',
@@ -80,6 +80,34 @@ function runtime(meta) {
   if (meta?.runtime_source==='cca') return 'cca';
   if (meta?.harness==='Harmony' || meta?.harness==='Codex') return meta.harness;
   return '';
+}
+// A server summary can travel inside turn_analytics instead of its own event.
+// Read this path explicitly. Never search the entire event or a text field.
+export function turnSummary(summary,base={}) {
+  if(!object(summary))return null;
+  const ste=summary.server_ste_metadata;
+  const data=object(ste?.metadata)?ste.metadata:ste;
+  const turnResolved=model(data?.resolved_model_slug);
+  const turnServer=model(data?.model_slug);
+  const engine=runtime(summary)||runtime(data);
+  if(!turnResolved && !turnServer && !engine)return null;
+  const match={...base};
+  for(const item of [summary,ste,data]){
+    if(!object(item))continue;
+    const coordinates={...anchors(item),cid:id(item.conversation_id),request:id(item.request_id),
+      message:id(item.assistant_message_id)};
+    for(const [key,value] of Object.entries(coordinates)){
+      if(!value)continue;
+      if(match[key] && match[key]!==value)return null;
+      match[key]=value;
+    }
+  }
+  return {...match,turnResolved,turnServer,runtime:engine,summary:true,
+    automatic:data?.did_auto_switch_to_reasoning===true || summary.did_auto_switch_to_reasoning===true};
+}
+function nested(summary,emit,base) {
+  const observation=turnSummary(summary,base);
+  if(observation)emit(observation);
 }
 function projectMeta(v) {
   if (!object(v)) return {};
@@ -116,15 +144,28 @@ function envelope(payload, emit, eventName = '', readTail=false) {
   if (!object(payload)) return;
   const type = typeof payload.type === 'string' ? payload.type : eventName;
   const base = {...anchors(payload),cid:id(payload.conversation_id), request:id(payload.request_id)};
+  const attributed=payload.message || (payload.author?payload:null);
+  const canUseSummary=!attributed || publicReply(attributed);
+  if(canUseSummary) {
+    const context=attributed?{...base,message:id(attributed.id)}:base;
+    nested(payload.turn_analytics,emit,context);
+    if(!payload.author)nested(payload.metadata?.turn_analytics,emit,context);
+  }
   if (type==='turn_analytics') {
-    emit({...base,runtime:runtime(payload.metadata)||runtime(payload.data)||runtime(payload)});
+    if(canUseSummary) {
+      nested(payload,emit,base);
+      nested(payload.metadata,emit,base);
+      nested(payload.data,emit,base);
+    }
     return;
   }
   if (type==='response.failed' || type==='response.incomplete' || type==='response.cancelled') {
     emit({...base,error:true});return;
   }
-  if (['response.created','response.completed','response.done'].includes(type)) {
-    const response=payload.response;
+  const responseObject=!type && payload.object==='response' && payload.status==='completed' &&
+    !payload.author && !payload.message && !payload.content && Array.isArray(payload.output);
+  if (responseObject || ['response.created','response.completed','response.done'].includes(type)) {
+    const response=responseObject?payload:payload.response;
     if (!object(response) || response.error || (response.status && !['completed','in_progress','queued'].includes(response.status))) {
       emit({...base,issue:true});return;
     }
@@ -179,6 +220,7 @@ function envelope(payload, emit, eventName = '', readTail=false) {
     if (!publicReply(m)) continue;
     const hints = {...base, message:id(m.id), parent:id(m.parent_id)};
     emit(signal(m.metadata,'assistant',hints));
+    nested(m.metadata?.turn_analytics,emit,hints);
     if(readTail && Array.isArray(m.content?.parts)) {
       const text=m.content.parts.at(-1);
       if(typeof text==='string') emit({...hints,tail:text.slice(-480),append:false});
@@ -248,6 +290,15 @@ export function decoder(emit, onIssue = () => {}, readTail = () => false) {
     }
     if (path === '/resolved_model_slug' && ['assistant','server'].includes(state.role)) {
       emit({cid:state.cid, resolved:model(v), message:state.message}); return;
+    }
+    const prefixMeta=state.role==='assistant'?'/message/metadata':state.role==='server'?'/metadata':'';
+    if (prefixMeta && path.startsWith(prefixMeta)) {
+      const field=path.slice(prefixMeta.length);
+      const hints={cid:state.cid,message:state.message,parent:state.parent};
+      if (!field) nested(v?.turn_analytics,emit,hints);
+      if(field==='/turn_analytics') {nested(v,emit,hints);return;}
+      const child=field.match(/^\/turn_analytics\/server_ste_metadata(?:\/metadata)?(?:\/(resolved_model_slug|model_slug))?$/);
+      if(child) {nested({server_ste_metadata:child[1]?{[child[1]]:v}:v},emit,hints);return;}
     }
     const m = path.match(/^\/(message\/)?metadata(?:\/([a-z_]+))?$/);
     if (!m || !state.role || (m[1] ? !['assistant','user'].includes(state.role) : state.role !== 'server')) return;

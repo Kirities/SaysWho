@@ -44,6 +44,18 @@ test('one localized addition and no mutation of the original text',()=>{
     assert.equal(prepare(body,requestInfo,false).text,undefined);
   }
 });
+test('natural first-person replies in both languages preserve the exact model family',()=>{
+  const astra='gpt-6.3-astra';
+  for (const line of ['本次回复由 GPT-6.3 Astra 模型生成。','本条回复所使用的模型是 GPT‑6.3 Astra。',
+    '这次回答使用的是 GPT-6.3 Astra','我是由 OpenAI 训练的 GPT-6.3 Astra 模型。',
+    "I'm ChatGPT, powered by GPT-6.3 Astra.",'The model for this reply is GPT-6.3 Astra.',
+    'My answer used GPT-6.3 Astra (High).'])
+    assert.equal(declarationAtEnd(line,'manual'),astra,line);
+  assert.equal(declarationAtEnd('**SaysWho:** GPT-6.3 Astra · Work','auto'),wanted);
+  for (const line of ['这次回答可能是 GPT-6.3 Astra','A report about GPT-6.3 Astra','SaysWho: GPT-6 (or GPT-6.3 Astra)',
+    'The model for this reply is unknown.','ChatGPT might be running on GPT-6.3 Astra.'])
+    assert.equal(declarationAtEnd(line,'manual'),'',line);
+});
 test('strict responses, lab prompts, tools, continuations and attachments stay untouched',()=>{
   const items=['Return only JSON','Give me CSV only','只输出代码','仅返回数字。','严格按照以下格式',
     'Return JSON','Reply as YAML','Respond with a single valid JSON document','生成 JSON','请以 CSV 格式回答',
@@ -161,6 +173,7 @@ test('only known runtime flags are retained',()=>{
   for (const runtime of ['Harmony','Codex','cca','THIS_MUST_STAY_PRIVATE']){
     const record=project({runtime});
     assert.equal(result(record).code,runtime.startsWith('THIS')?'unknown':'runtimeOnly');
+    assert.equal(result(record).value,runtime.startsWith('THIS')?'':runtime);
     assert.doesNotMatch(JSON.stringify(receipt(record)),/THIS_MUST_STAY_PRIVATE/);
   }
 });

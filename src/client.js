@@ -77,7 +77,7 @@ export function client({storage,send,listen,lab,demo=false,root=null}) {
     const {row,message}=entry;
     if (!message || row.phase!=='complete' || row.mode==='saved' || demo) return;
     const needsReport=()=>['auto','manual'].includes(row.ask) && !row.reported;
-    const needsLabel=()=>!row.label && !row.pageLabel && !row.resolved.length && !row.completed.length;
+    const needsLabel=()=>!row.label && !row.pageLabel && !row.resolved.length && !row.turnResolved.length && !row.completed.length;
     if (!needsReport() && !needsLabel())return;
     const delays=[100,350,900,1900];
     let tries=0;
@@ -104,7 +104,7 @@ export function client({storage,send,listen,lab,demo=false,root=null}) {
     const state=ledger.update(packet);
     if(!state)return;
     checkRendered(state);
-    if(result(state.row).alert) {
+    if(packet.record.mode!=='saved' && result(state.row).alert) {
       if(api.current()?.key===state.row.key)ui?.notify(state.row.key);
       if(settings.notify&&!settings.quiet) send?.({type:'notify',row:state.row,lang:settings.lang});
     }

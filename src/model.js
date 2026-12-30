@@ -15,6 +15,7 @@ export function clean(input) {
   return {
     key: id(input.key), phase: input.phase, mode: input.mode, requested: model(input.requested),
     resolved: names(input.resolved), server: names(input.server), header: names(input.header), label: model(input.label),
+    turnResolved:names(input.turnResolved),turnServer:names(input.turnServer),
     completed:names(input.completed), created:model(input.created),pageLabel:model(input.pageLabel),
     savedDefault:model(input.savedDefault), serverRequest:model(input.serverRequest),
     inputRoutes:names(input.inputRoutes), recovered:model(input.recovered),
@@ -41,13 +42,15 @@ export function display(s) {
 }
 export function result(r) {
   if (!r) return {code:'waiting', tone:'idle', source:'none', value:'', alert:false};
-  const explicit = unique(r.resolved.map(canonical));
+  const resolved=unique([...r.resolved,...(r.turnResolved||[])]);
+  const server=unique([...r.server,...(r.turnServer||[])]);
+  const explicit = unique(resolved.map(canonical));
   const completed = unique((r.completed || []).map(canonical));
-  const other = unique(r.server.map(canonical));
+  const other = unique(server.map(canonical));
   const hdr = unique((r.header || []).map(canonical));
   const [source,value] = [
-    ['resolved',r.resolved[0]],['completed',r.completed?.[0]],['recovered',r.recovered],
-    ['inputRoute',r.inputRoutes?.[0]],['server',r.server[0]],
+    ['resolved',resolved[0]],['completed',r.completed?.[0]],['recovered',r.recovered],
+    ['inputRoute',r.inputRoutes?.[0]],['server',server[0]],
     ['header',r.header?.[0]],['label',r.label || r.pageLabel],['created',r.created]
   ].find(([,id])=>id) || ['none',''];
   const finished = r.phase === 'complete';
@@ -64,15 +67,23 @@ export function result(r) {
   }
   if (r.incomplete) return state('partial');
   if (r.mode==='saved') {
-    const ref=r.savedDefault || r.label;
+    const ref=r.serverRequest || r.savedDefault || r.label;
+    if(source==='none' && r.reported)return {...state('savedClaim'),source:'reported',value:r.reported};
     if (explicit.length && ref && !automatic(ref) && !automatic(value) && !r.automatic && base(ref)!==base(value))
       return state('savedDiff','caution');
     return state(explicit.length ? 'savedRoute' : 'savedLabel');
   }
-  if (source==='none' && r.runtime && !r.reported) return state('runtimeOnly');
+  if (source==='none' && r.runtime && !r.reported) return {...state('runtimeOnly'),source:'runtime',value:r.runtime};
   if (!r.requested) return state(r.phase === 'label' ? 'label' : 'noRequest');
   if (automatic(r.requested) || automatic(value) || r.automatic) return state('auto','live');
   if (source==='recovered') return base(value)===base(r.requested) ? state('recoveredSame','good') : state('recoveredDiff','caution');
+  const answer=r.label || r.pageLabel;
+  if (!explicit.length && !completed.length && hdr.length && other.length && base(hdr[0])!==base(other[0]))
+    return state('conflict','caution');
+  if (!explicit.length && !completed.length && answer && !automatic(answer) &&
+      base(answer)!==base(r.requested) && base(value)===base(r.requested) &&
+      !['created','inputRoute'].includes(source))
+    return {...state('labelDiff','caution'),source:'label',value:answer};
   if (source==='inputRoute') {
     if (unique(r.inputRoutes.map(canonical)).length>1 || other.some(v=>base(v)!==base(r.requested)&&base(v)!==base(value)))
       return state('conflict','caution');
@@ -86,11 +97,10 @@ export function result(r) {
   if (source==='label' && base(value)!==base(r.requested)) return state('labelDiff','caution');
   if (source==='created') return state('createdOnly');
   if (source==='label' || source==='none') return state('unknown');
-  if (!explicit.length && !completed.length && hdr.length && other.length && base(hdr[0]) !== base(other[0])) return state('conflict','caution');
   if (source === 'header') return base(value) === base(r.requested) ? state('headerOnly') : state('headerDiff','caution');
   if (canonical(r.requested) === canonical(value)) {
     if (source === 'server') return state('unconfirmed');
-    if ([...other,...hdr].some(otherName => base(otherName) !== base(value))) return state('mixed','caution');
+    if ([...other,...hdr,answer].some(v => v && !automatic(v) && base(v) !== base(value))) return state('mixed','caution');
     return state('same','good');
   }
   if (base(r.requested) === base(value)) return state('variant');
@@ -124,6 +134,7 @@ export function receipt(row) {
   return {schema:'sayswho/1', time:new Date(fields.at).toISOString(), result:result(r).code,
     source:fields.mode, state:fields.phase, model:fields.requested || null,
     thinking_effort:fields.effort || null, resolved_model_slug:fields.resolved,
+    turn_resolved_model_slug:fields.turnResolved,turn_server_model_slug:fields.turnServer,
     server_ste_model_slug:fields.server, model_headers:fields.header, assistant_model_slug:fields.label || null,
     response_completed_model:fields.completed, response_created_model:fields.created || null,
     page_model_slug:fields.pageLabel||null,

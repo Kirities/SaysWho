@@ -2,7 +2,7 @@
 
 **Which model answered?** SaysWho compares the model your ChatGPT tab requested with the IDs returned for each reply. A small indicator follows the conversation. Click it to see the evidence, compare a model's own answer or keep a report above your editor.
 
-**[Download SaysWho 0.2.0](https://github.com/Kirities/SaysWho/raw/refs/heads/downloads/v0.2.0/SaysWho-0.2.0-All.zip)** · [Latest release](https://github.com/Kirities/SaysWho/releases/latest) · [Chinese guide](README.zh-CN.md) · [How it works](docs/EVIDENCE.md) · [Privacy](PRIVACY.md) · [Roadmap](docs/ROADMAP.md)
+**[Download SaysWho 0.2.1](https://github.com/Kirities/SaysWho/raw/refs/heads/downloads/v0.2.1/SaysWho-0.2.1-All.zip)** · [Latest release](https://github.com/Kirities/SaysWho/releases/latest) · [Chinese guide](README.zh-CN.md) · [How it works](docs/EVIDENCE.md) · [Privacy](PRIVACY.md) · [Roadmap](docs/ROADMAP.md)
 
 ![SaysWho showing a simulated difference between GPT-6.3 Astra and GPT-6](docs/preview-en.png)
 
@@ -12,8 +12,8 @@ Extract the full ZIP and open **`START-HERE.html`**. To try all six scenarios wi
 
 | Where you use ChatGPT | Start here | What you can see |
 | --- | --- | --- |
-| Chrome or Edge on Windows, macOS, Linux | [Browser ZIP](https://github.com/Kirities/SaysWho/raw/refs/heads/downloads/v0.2.0/SaysWho-Browser-0.2.0.zip) | Live comparisons, optional model self-reports, recent activity, notifications and a floating desktop window |
-| Windows ChatGPT or Codex app | [Windows ZIP](https://github.com/Kirities/SaysWho/raw/refs/heads/downloads/v0.2.0/SaysWho-Windows-0.2.0.zip) | Experimental always-on-top observer for visible picker changes and reply badges |
+| Chrome or Edge on Windows, macOS, Linux | [Browser ZIP](https://github.com/Kirities/SaysWho/raw/refs/heads/downloads/v0.2.1/SaysWho-Browser-0.2.1.zip) | Live comparisons, optional model self-reports, recent activity, notifications and a floating desktop window |
+| Windows ChatGPT or Codex app | [Windows ZIP](https://github.com/Kirities/SaysWho/raw/refs/heads/downloads/v0.2.1/SaysWho-Windows-0.2.1.zip) | Experimental always-on-top observer for visible picker changes and reply badges |
 | Browser with a compatible userscript manager | `SaysWho.user.js` | Page indicator and comparisons when the manager supports main-world execution at document start |
 | Other clients, including native mobile or macOS apps | `Windows/SaysWho-Lab.html` in the full ZIP | An optional manual behavior test with local scoring in a JavaScript-capable browser |
 
@@ -56,7 +56,7 @@ The embedded [ModelTrace](https://github.com/xqy2006/ModelTrace) engine compares
 
 A request for `gpt-6.3-astra-wm` followed by `resolved_model_slug = gpt-6` produces **Model IDs differ**, even if the visible answer still says Astra. This is a synthetic example. When only the displayed model or an echo of the request is available, the report says so. A matching ID cannot authenticate model weights. A change alone cannot determine quality, compute budget or billing.
 
-When ChatGPT loads a conversation again, SaysWho checks the visible branch for saved model fields. It can fill an earlier gap by matching the conversation and reply IDs. Recovered labels remain separate from live alerts.
+When ChatGPT loads a conversation again, SaysWho checks the visible branch for saved model fields. It can fill an earlier gap by matching the conversation and reply IDs. If you asked for a model name on another device, open the synced chat in your browser. A saved question and its answer can restore the self-report. Recovered labels stay separate from live alerts.
 
 Monitoring is passive by default. SaysWho leaves model selection, refresh and retries to you. The web integration relies on undocumented fields that can change.
 

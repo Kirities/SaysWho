@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SaysWho — Model Monitor for ChatGPT",
   "description": "Compare the model ID you requested with each ChatGPT reply. Inspect route fields and optional self-reports on your device.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "minimum_chrome_version": "116",
   "permissions": ["storage"],
   "optional_permissions": ["notifications"],

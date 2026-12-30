@@ -1,12 +1,13 @@
-# Verification for 0.2.0
+# Verification for 0.2.1
 
 Tested in a Linux build environment on 2026-12-30 with Node.js 24.22.3, the .NET 8.0.428 SDK, Playwright 1.62.1 and Chrome for Testing 151.0.7922.34.
 
 | Check | Result |
 | --- | --- |
-| JavaScript unit tests | 89 passed, covering parsing, stream boundaries, transport handoff, contradictory labels, privacy, saved history, opt-in text changes, self-reports and offline scoring |
+| JavaScript unit tests | 109 passed, covering parsing, stream boundaries, transport handoff, contradictory labels, privacy, saved history, opt-in text changes, self-reports and offline scoring |
 | Browser integration | The unpacked MV3 extension loaded in a new profile. Synthetic HTTPS and WebSocket fixtures covered the report, popup, browsing history isolation, desktop picture-in-picture updates, toolbar badge, unmodified response bodies and user draft, themes and language changes. |
-| Same-turn question | Intercepted requests verified the default-off behavior, one addition, one send, opt-out, saved route recovery, a late rendered answer, local agreement counts and unchanged composer text. |
+| Same-turn question | Intercepted requests verified the default-off behavior, one addition, one send, opt-out, saved route recovery, a late rendered answer, local agreement counts and unchanged composer text. A fresh page loaded a simulated synced conversation with only a saved self-report. |
+| Additional routing coverage | Replayed nested server summaries, a server echo with a differing reply label and a runtime-only summary in the browser. Unit tests covered mismatched IDs, sibling branches and intervening tool steps. |
 | Standalone pages | Six preview scenarios, viewport widths from 320 to 1440 pixels, English and Chinese, both themes and motion settings. The tested dark preview had no automatic axe WCAG 2 A/AA findings. Three synthetic number sequences produced a lab report. |
 | Userscript | The built script ran at document start in a separate Chromium page-world test. |
 | Windows logic | 92 platform-independent C# checks passed for accessible names and help text, picker IDs, stale labels, fast and complete turns, window changes and polling intervals. |

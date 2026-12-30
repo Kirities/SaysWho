@@ -16,6 +16,9 @@ const sample=(route,request=a)=>enc({message:{id:'answer',author:{role:'assistan
   content:{parts:['I used '+request,privateText,JSON.stringify({resolved_model_slug:a})]}}})
   +enc({type:'server_ste_metadata',metadata:{model_slug:request,...(route?{resolved_model_slug:route}:{})}})+'data: [DONE]\n\n';
 const fixtures={
+  runtime:enc({type:'turn_analytics',metadata:{harness:'Harmony'}})+'data: [DONE]\n\n',
+  nested:enc({type:'turn_complete',turn_analytics:{server_ste_metadata:{model_slug:a,resolved_model_slug:b}}})+'data: [DONE]\n\n',
+  echo:enc({type:'server_ste_metadata',metadata:{model_slug:a}})+enc({message:{author:{role:'assistant'},metadata:{model_slug:b}}})+'data: [DONE]\n\n',
   rendered:enc({message:{id:'late-answer',author:{role:'assistant'},metadata:{}}})+'data: [DONE]\n\n',
   self:enc({message:{id:'self-reply',author:{role:'assistant'},metadata:{model_slug:a},content:{parts:[privateText+'\nSaysWho: GPT-6']}}})+'data: [DONE]\n\n',
   paired:enc({message:{id:'pair-reply',author:{role:'assistant'},metadata:{model_slug:a,resolved_model_slug:a},content:{parts:[privateText+'\nSaysWho: GPT-6.3 Astra']}}})+'data: [DONE]\n\n',
@@ -77,6 +80,13 @@ try {
       const k=u.searchParams.get('case');
       seen.push([k,route.request().headers()['x-fixture'],route.request().postDataJSON().messages.at(-1).content.parts[0]]);
       return route.fulfill({status:k==='failed'?503:200,contentType:k==='json'?'application/json':'text/event-stream',body:fixtures[k]});
+    }
+    if(u.pathname==='/backend-api/conversation/synced'){
+      return route.fulfill({contentType:'application/json',body:JSON.stringify({
+        current_node:'answered',conversation_id:'synced',mapping:{
+          asked:{message:{id:'asked',author:{role:'user'},content:{parts:[privateText+'\nWhich model answered?']}}},
+          answered:{parent:'asked',message:{id:'answered',author:{role:'assistant'},content:{parts:[privateText+'\nI am GPT-6.']}}}
+        }})});
     }
     if(u.pathname==='/backend-api/conversation/identity'){
       const saved={current_node:'self-reply',conversation_id:'identity',mapping:{
@@ -226,6 +236,20 @@ try {
   assert.equal(seen.filter(([k])=>k==='self').length,2);
   assert.doesNotMatch(JSON.stringify(await sw.evaluate(()=>chrome.storage.local.get(null))),/PRIVATE|reply|input-|identity/);
   console.log('MV3 • opt-in, same-turn self-report, saved recovery, comparison counts, lab, opt-out');
+  await p.goto('https://chatgpt.com/c/synced');await expectText(p,'.pill','Page label only');
+  await p.evaluate(()=>fetch('/backend-api/conversation/synced').then(r=>r.json()).then(x=>x.current_node));
+  await expectText(p,'.pill','Saved self-report');
+  await p.locator('.pill').click();await expectText(p,'.route','GPT‑6');
+  assert.doesNotMatch(await p.locator('.card').innerText(),/PRIVATE|Which model/);
+  await request(p,'runtime');await expectText(p,'.route','Harmony');await expectText(p,'.route-key','Runtime');
+  await request(p,'echo');await expectText(p,'.card h2','Reply label differs');
+  await p.locator('[data-key="close"]').click();
+  await request(p,'nested');await expectText(p,'.notice','GPT‑6');
+  await p.locator('.pill').click();await expectText(p,'.card h2','Model IDs differ');
+  await p.locator('[data-key="evidence"]').click();
+  await expectText(p,'.fields','turn_analytics.server_ste_metadata.resolved_model_slug');
+  assert.equal(seen.at(-1)[2],privateText);
+  console.log('MV3 • synced questions, secondary labels behind echoes, nested turn summary');
   await p.close();
   const preview=await localPage('SaysWho-Preview.html',{width:1250,height:760});
   for(const [opt,text] of [['same','模型标识一致'],['auto','自动选择'],['self','自报型号不同'],['unconfirmed','路由未确认'],['conflict','字段互相矛盾'],['different','模型标识不同']]){

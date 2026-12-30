@@ -1,4 +1,4 @@
-import {clean,id,model,LIMIT} from './model.js';
+import {clean,id,model,LIMIT,unique,canonical} from './model.js';
 import {chatFromPath} from './watch.js';
 
 // A page-scoped ledger. SaysWho never persists message or conversation identifiers.
@@ -34,12 +34,23 @@ export class Ledger {
       if (!cid || !msg || row.phase!=='complete' || this.hiddenSaved.has(cid)) return null;
       const existing=this.entries.find(e=>e.group===cid && e.message===msg);
       if (existing) {
-        if (row.resolved.length!==1 || existing.row.resolved.length || existing.row.completed.length ||
-            existing.row.recovered || existing.row.phase!=='complete') return null;
-        if (existing.row.mode==='saved') existing.row.resolved=[...row.resolved];
-        else existing.row.recovered=row.resolved[0];
-        existing.row.automatic ||= row.automatic;
-        return this.belongs(existing)?existing:null;
+        const previous=existing.row;
+        if(previous.phase!=='complete')return null;
+        let changed=false;
+        const routes=[...row.resolved,...row.turnResolved];
+        if (unique(routes.map(canonical)).length===1 && !previous.resolved.length && !previous.turnResolved.length &&
+            !previous.completed.length && !previous.recovered) {
+          if (previous.mode==='saved') {
+            previous.resolved=row.resolved;
+            previous.turnResolved=row.turnResolved;
+          } else previous.recovered=routes[0];
+          previous.automatic ||= row.automatic;
+          changed=true;
+        }
+        if(row.reported && !previous.reported && (previous.mode==='saved' || ['manual','auto'].includes(previous.ask))) {
+          previous.reported=row.reported;previous.ask ||= row.ask;changed=true;
+        }
+        return changed && this.belongs(existing)?existing:null;
       }
       entry={row,group:cid,origin:cid,message:msg};
       this.entries.push(entry);

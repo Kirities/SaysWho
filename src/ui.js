@@ -12,6 +12,7 @@ export function preferences(p) {
   return out;
 }
 export const stamp = date => new Date(date).toTimeString().slice(0,8);
+const observed=s=>s.source==='runtime'?s.value:display(s.value);
 
 export function elementFactory(doc) {
   function el(tag,cls,...children) {
@@ -63,11 +64,11 @@ export function panel(root,api,mode='page') {
     } catch { message(t('copyFailed')); }
   }
   function sourcePair(row,s) {
-    const value=s.code==='conflict'?t('multi'):display(s.value);
+    const value=s.code==='conflict'?t('multi'):observed(s);
     const to=s.source==='label'?'answer':s.source;
     const saved=row.mode==='saved';
-    const firstLabel=saved ? row.savedDefault?'savedDefault':row.resolved.length?'answer':'requested' : 'requested';
-    const firstValue=saved ? row.savedDefault || (row.resolved.length?row.label:'') : row.requested;
+    const firstLabel=saved ? row.serverRequest?'savedRequest':row.savedDefault?'savedDefault':'answer' : 'requested';
+    const firstValue=saved ? row.serverRequest || row.savedDefault || (s.source==='resolved'?row.label:'') : row.requested;
     const left=span('route-key',t(firstLabel)), right=span('route-key',t(to));
     const first=el('strong','route-value',display(firstValue));
     first.title=firstValue||t('noData');
@@ -90,6 +91,8 @@ export function panel(root,api,mode='page') {
       ['server_ste_metadata.model_slug',row.server.join(' / ')],
       ['assistant.metadata.model_slug',row.label],
       ['data-message-model-slug',row.pageLabel],
+      ['turn_analytics.server_ste_metadata.resolved_model_slug',row.turnResolved?.join(' / ')],
+      ['turn_analytics.server_ste_metadata.model_slug',row.turnServer?.join(' / ')],
       ['response.completed.model',row.completed?.join(' / ')],
       ['response.created.model',row.created],
       ['default_model_slug',row.savedDefault],
@@ -174,8 +177,8 @@ export function panel(root,api,mode='page') {
     if (!rows.length) list.append(el('p','empty',t('empty')));
     for (const [i,row] of rows.entries()) {
       const s=result(row);
-      const initial=row.mode==='saved'?row.savedDefault || (row.resolved.length?row.label:''):row.requested;
-      const name=(initial?display(initial)+' → ':'')+display(s.value);
+      const initial=row.mode==='saved'?row.serverRequest || row.savedDefault || (s.source==='resolved'?row.label:''):row.requested;
+      const name=(initial?display(initial)+(s.source==='runtime'?' · ':' → '):'')+observed(s);
       const item=button('row full history-item',name+' '+t(s.code),()=>go('home',i?row.key:''),
         span('dot'),el('div','grow',span('history-name',name),span('small',t(s.code))),
         span('time',stamp(row.at)),ico('details',14));
@@ -216,8 +219,8 @@ export function panel(root,api,mode='page') {
   }
   function pill(row) {
     const s=result(row);
-    const shortValue=display(s.value).replace(' · Work','');
-    const showValue=['label','different','liveDiff','unconfirmed','serverDiff','headerDiff','auto','unknown','savedDiff','savedRoute','savedLabel','labelDiff','createdOnly','selfDiff','selfOnly','inputDiff','inputSame','recoveredSame','recoveredDiff'].includes(s.code) && s.value;
+    const shortValue=observed(s).replace(' · Work','');
+    const showValue=['label','different','liveDiff','unconfirmed','serverDiff','headerDiff','auto','unknown','savedDiff','savedRoute','savedLabel','savedClaim','labelDiff','createdOnly','selfDiff','selfOnly','inputDiff','inputSame','recoveredSame','recoveredDiff','runtimeOnly','mixed'].includes(s.code) && s.value;
     const brief=s.code==='same'?display(s.value):s.code==='running'?(row?.requested?display(row.requested):t('processing')):
       s.code==='waiting'?'SaysWho':showValue?t(s.code)+' · '+shortValue:t(s.code);
     const mini=prefs.compact && s.code!=='different';

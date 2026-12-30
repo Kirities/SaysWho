@@ -41,7 +41,8 @@ export function captureBook(output, clock = Date.now, origin='') {
     const t = {input:data.input, cid:data.cid || chatFromPath(path), request:data.request, topic:'',
       exchange:data.exchange,working:data.working,resume:'',echo:data.echo,
       message:'',lastAt:at,tail:'', data:{key,at,phase:'running',mode:'http',ask:data.ask,
-        task:data.task,requested:data.requested,effort:data.effort,server:[],header:[],completed:[],resolved:[],inputRoutes:[],label:''}};
+        task:data.task,requested:data.requested,effort:data.effort,server:[],header:[],completed:[],resolved:[],
+        turnResolved:[],turnServer:[],inputRoutes:[],label:''}};
     active.set(key,t); publish(t);
     return t;
   }
@@ -60,6 +61,7 @@ export function captureBook(output, clock = Date.now, origin='') {
   }
   function apply(t, event, transport) {
     if (!active.has(t.data.key)) return;
+    if (event.summary && ['request','exchange','working','message','cid'].some(k=>event[k] && t[k] && event[k]!==t[k]))return;
     if (event.cid && t.cid && t.cid !== event.cid) {
       if (transport !== 'ws') t.data.incomplete = true;
       return;
@@ -99,6 +101,8 @@ export function captureBook(output, clock = Date.now, origin='') {
     noteAdding(t.data.header,event.header);
     noteAdding(t.data.server,event.server);
     noteAdding(t.data.resolved,event.resolved);
+    noteAdding(t.data.turnServer,event.turnServer);
+    noteAdding(t.data.turnResolved,event.turnResolved);
     if (transport === 'ws') {
       t.data.mode = 'ws';
       if (!event.handoff) t.data.phase = 'running';
