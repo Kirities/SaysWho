@@ -64,7 +64,7 @@ namespace SaysWho
                 var element = AutomationElement.FromHandle(w);
                 var rect = element.Current.BoundingRectangle;
                 if (rect.IsEmpty || rect.Width < 150 || rect.Height < 90) return Sample.Missing();
-                var candidates = new CandidateList(new Sample{Window=w.ToInt64(),App=app});
+                var candidates = new CandidateList(new Sample{Window=w.ToInt64(),App=app,Foreground=w==GetForegroundWindow()});
                 var filter = new AndCondition(
                     new PropertyCondition(AutomationElement.IsOffscreenProperty, false),
                     new PropertyCondition(AutomationElement.IsPasswordProperty, false),
@@ -74,6 +74,7 @@ namespace SaysWho
                         new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.ComboBox)));
                 var cache = new CacheRequest { TreeScope=TreeScope.Element, AutomationElementMode=AutomationElementMode.None };
                 cache.Add(AutomationElement.NameProperty);
+                cache.Add(AutomationElement.HelpTextProperty);
                 cache.Add(AutomationElement.AutomationIdProperty);
                 cache.Add(AutomationElement.BoundingRectangleProperty);
                 cache.Add(AutomationElement.IsExpandCollapsePatternAvailableProperty);
@@ -87,11 +88,9 @@ namespace SaysWho
                         var bounds = control.Cached.BoundingRectangle;
                         if (bounds.IsEmpty || !bounds.IntersectsWith(rect) || bounds.Height > 200 || bounds.Width < 5) continue;
                         var aid = control.Cached.AutomationId ?? "";
-                        bool selector = aid.IndexOf("model-selector",StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            aid.IndexOf("model-switcher",StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            aid.IndexOf("model-picker",StringComparison.OrdinalIgnoreCase) >= 0;
+                        bool selector = Labels.IsPicker(aid);
                         string tag = "";
-                        string name = control.Cached.Name;
+                        string name = Labels.ControlName(control.Cached.Name,aid,control.Cached.HelpText);
                         if (Labels.Reply(name).Length > 0 && control.GetCachedPropertyValue(AutomationElement.RuntimeIdProperty) is int[] rid)
                             tag = String.Join(".",rid.Take(24));
                         bool expanded = true.Equals(control.GetCachedPropertyValue(AutomationElement.IsExpandCollapsePatternAvailableProperty));

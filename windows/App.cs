@@ -9,6 +9,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -48,9 +49,9 @@ namespace SaysWho
         private Report current = new Report {State=Observation.Waiting,At=DateTime.Now};
         private bool small, historyView, paused, dark, reading, closed, timedOut, dragging;
         private DateTime started;
+        private int epoch;
         private Point dragStart;
         private string signature="";
-        private static readonly Color Blue=Color.FromRgb(0x16,0x79,0xf7);
 
         internal MonitorWindow(bool test)
         {
@@ -83,7 +84,7 @@ namespace SaysWho
                 };
                 StateChanged+=(o,e)=>{ if(WindowState==WindowState.Minimized) Hide(); };
                 KeyDown+=(o,e)=>{
-                    if(e.Key==Key.Escape) { if(historyView){historyView=false;Draw();} else SetSmall(true); }
+                    if(e.Key==Key.Escape) { if(historyView){historyView=false;Draw(true);} else SetSmall(true); }
                     if(e.Key==Key.F5) Tick();
                 };
             }
@@ -135,12 +136,14 @@ namespace SaysWho
         {
             var right=Left+Width;
             small=flag;historyView=false;Width=small?268:386;
-            Left=right-Width;Draw();KeepVisible();
+            Left=right-Width;Draw(true);KeepVisible();
         }
         private void SwitchPaused()
         {
-            paused=!paused;tracker.Reset();signature="";current=new Report{State=Observation.Waiting,At=DateTime.Now};
-            RefreshTray(); Draw();if(!paused)Tick();
+            epoch++;paused=!paused;tracker.Reset();signature="";current=new Report{State=Observation.Waiting,At=DateTime.Now};
+            timer.Stop();
+            RefreshTray(); Draw(true);
+            if(!paused){timer.Start();Tick();}
         }
         private void OpenLab()
         {
@@ -176,21 +179,24 @@ namespace SaysWho
                 return;
             }
             reading=true;started=DateTime.UtcNow;timedOut=false;
+            int seen=epoch;
             try
             {
                 var s=await Task.Run(()=>reader.Read());
-                if(!paused && !closed && !timedOut)Apply(s);
+                if(seen==epoch && !paused && !closed && !timedOut)Apply(s);
             }
-            catch { if(!closed)Apply(Sample.Missing(true)); }
+            catch { if(seen==epoch && !paused && !closed)Apply(Sample.Missing(true)); }
             finally { reading=false; }
         }
         private void Apply(Sample sample)
         {
+            var interval=TimeSpan.FromMilliseconds(sample.IntervalMs);
+            if(timer.Interval!=interval)timer.Interval=interval;
             var next=tracker.Update(sample,DateTime.Now);
             var key=String.Join("/",next.State,next.App,next.Picker,next.Used,next.Previous);
-            if(next==current || (key==signature && !next.FromTurn))return;
+            if(next==current || (key==signature && !next.Log))return;
             signature=key;current=next;
-            if(next.Warn || next.FromTurn)
+            if(next.Log)
             {
                 history.Insert(0,next);
                 if(history.Count>24)history.RemoveAt(24);
@@ -314,7 +320,7 @@ namespace SaysWho
             {
                 var line=new StackPanel {Margin=new Thickness(5,5,5,6)};
                 line.Children.Add(Label(r.At.ToString("HH:mm:ss")+"   "+Copy.Title(r.State),12,Dim));
-                string pair=r.State==Observation.Changed?r.Previous+" → "+r.Picker:r.Picker+"  ·  "+
+                string pair=r.State==Observation.Changed?r.Previous+" → "+r.Picker:r.State==Observation.BadgeOnly?r.Used:r.Picker+"  ·  "+
                     (r.State==Observation.Missing?"—":r.Used);
                 line.Children.Add(Label(pair,13,Ink,true));rows.Children.Add(line);
             }
@@ -324,13 +330,15 @@ namespace SaysWho
         {
             var box=new StackPanel();box.Children.Add(Header());
             box.Children.Add(historyView?History():Card());
-            var caption=Label(historyView?T("Across windows · Memory only","本次运行的所有窗口 · 仅在内存保留"):
-                T("UI labels only. Backend routing remains unknown.","仅观察界面标注，无法核验隐藏路由。"),11.5,Dim);
-            caption.Margin=new Thickness(6,11,4,9);box.Children.Add(caption);
-            box.Children.Add(new Border{Height=1,Background=Soft,Margin=new Thickness(3,0,3,0)});
+            if(historyView)
+            {
+                var caption=Label(T("Across windows · Memory only","本次运行的所有窗口 · 仅在内存保留"),11.5,Dim);
+                caption.Margin=new Thickness(6,10,4,0);box.Children.Add(caption);
+            }
+            box.Children.Add(new Border{Height=1,Background=Soft,Margin=new Thickness(3,11,3,0)});
             var tools=new DockPanel{Margin=new Thickness(0,6,0,0)};
             string recent=historyView?T("Back","返回"):T("Recent","最近记录")+"  "+history.Count;
-            AddDocked(tools,Button(recent,recent,()=>{historyView=!historyView;Draw();}),Dock.Left);
+            AddDocked(tools,Button(recent,recent,()=>{historyView=!historyView;Draw(true);}),Dock.Left);
             var lab=historyView?T("Clear","清空记录"):T("Behavior test","行为自测");
             AddDocked(tools,Button(lab,lab,()=>{if(historyView){history.Clear();Draw();}else OpenLab();}),Dock.Right);
             tools.Children.Add(new Border());box.Children.Add(tools);return box;
@@ -341,13 +349,14 @@ namespace SaysWho
             var dot=Box(null,6,Accent,new Thickness(0));dot.Width=dot.Height=9;dot.Margin=new Thickness(2,0,10,0);
             AddDocked(row,dot,Dock.Left);
             AddDocked(row,Label("⌄",16,Dim),Dock.Right);
-            string label=paused?T("Paused","已暂停"):current.State==Observation.Selected?
+            string label=paused?T("Paused","已暂停"):current.State==Observation.BadgeOnly || current.State==Observation.VisibleBadge?
+                T("Label · ","标注 · ")+current.Used:current.State==Observation.Selected?
                 T("Picker · ","已选 · ")+current.Picker:Copy.Title(current.State);
             row.Children.Add(Label(label,13,Ink,true));HandleDrag(row,true);
             row.ToolTip=T("Click to expand. Drag to move.","点击展开，拖动可移动。");
             return row;
         }
-        private void Draw()
+        private void Draw(bool transition=false)
         {
             var content=Box(small?Pill():Body(),small?25:24,dark?B(0x21232b,250):B(0xfcfdff,250),
                 small?new Thickness(14,5,14,5):new Thickness(13,13,13,9));
@@ -355,6 +364,14 @@ namespace SaysWho
             content.Effect=new DropShadowEffect{BlurRadius=16,Direction=270,ShadowDepth=4,Opacity=dark?.34:.16,Color=Color.FromRgb(18,27,44)};
             content.Margin=new Thickness(13,12,13,17);
             Content=content;
+            if(!transition || !IsVisible || !SystemParameters.ClientAreaAnimation || RenderCapability.Tier<0x10000)return;
+            // Only animate user navigation. Observations never restart an animation.
+            var offset=new TranslateTransform();
+            content.Child.RenderTransform=offset;
+            var duration=new Duration(TimeSpan.FromMilliseconds(165));
+            var ease=new CubicEase{EasingMode=EasingMode.EaseOut};
+            offset.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(4,0,duration){EasingFunction=ease,FillBehavior=FillBehavior.Stop});
+            content.Child.BeginAnimation(OpacityProperty,new DoubleAnimation(.65,1,duration){EasingFunction=ease,FillBehavior=FillBehavior.Stop});
         }
     }
 }
