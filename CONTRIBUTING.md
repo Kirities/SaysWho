@@ -12,7 +12,7 @@ Use English for code comments, issues, reviews and main documentation. Keep loca
 
 ## Design constraints
 
-- Keep monitoring passive. Never generate a probe, retry a request or modify a selection in the background.
+- Keep monitoring passive by default. The model question requires an explicit opt-in and must stay in the same outgoing text turn. Never generate an extra probe, retry a request or modify a selection in the background.
 - Label each source. Keep content, tokens, identifiers and account information out of exports.
 - Build parser tests with synthetic inputs. Include an absent or contradictory case for each new positive signal.
 - Keep UI Automation scoped to supported controls and processes. Document tested app versions and unverified paths separately.

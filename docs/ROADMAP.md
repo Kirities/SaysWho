@@ -12,7 +12,7 @@ Use synthetic fixtures to reproduce issues. A useful report includes the OS, app
 
 ## Improving detection
 
-- Measure how often a completed turn has an explicit route, only an echoed label, or no usable model field. Keep these counts separate from the number of differences.
+- Compare the local route and self-report counters across client versions and model settings with known sample sizes. Keep missing fields separate from disagreement.
 - Test the optional behavior comparison with independently labeled samples and held-out models. Report false matches and inconclusive results by model and reasoning setting before making accuracy claims.
 - Evaluate additional public client signals, including rerouting events where an app exposes them. Preserve the source and time of each observation. A self-reported model name in generated text cannot settle a disagreement.
 
@@ -20,4 +20,4 @@ Use synthetic fixtures to reproduce issues. A useful report includes the OS, app
 
 Explore free distribution options for signed Windows releases and browser stores. Evaluate native macOS accessibility and mobile share actions where the operating system permits them. Keep the offline test available without an API key.
 
-Monitoring stays passive. SaysWho will leave model selection, refresh and retries to the person using the client.
+Monitoring stays passive by default. Model questions remain opt-in. SaysWho leaves model selection, refresh and retries to the person using the client.
