@@ -37,7 +37,7 @@ function popupBody({toggle,t,message}) {
     message(t('blocked'));
   };
   return el('div','popup-settings',
-    toggle('show','showBar'),toggle('notify','notify',notify,'notifyNote'),
+    toggle('show','showBar'),toggle('ask','ask',null,'askInfo'),toggle('notify','notify',notify,'notifyNote'),
     el('div','popup-links',button('text-link',t('recent'),()=>launch(true),ico('clock',14),t('recent')),lab,
     button('text-link',t('details'),()=>launch(false),t('details'),ico('arrow',14))));
 }

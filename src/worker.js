@@ -5,6 +5,7 @@ chrome.runtime.onMessage.addListener((msg,origin)=>{
   if(origin.id!==chrome.runtime.id || origin.frameId!==0 || !origin.tab ||
     !/^https:\/\/(?:chatgpt\.com|chat\.openai\.com)\//.test(origin.url||''))return;
   const tabId=origin.tab.id;
+  if(msg?.type==='lab') chrome.tabs.create({url:chrome.runtime.getURL('lab.html')}).catch(()=>{});
   if (msg?.type==='badge') {
     chrome.action.setBadgeBackgroundColor({tabId,color:'#ac4800'}).catch(()=>{});
     chrome.action.setBadgeText({tabId,text:msg.badge==='!'?'!':''}).catch(()=>{});

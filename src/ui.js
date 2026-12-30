@@ -1,9 +1,9 @@
-import {result,display,receipt} from './model.js';
+import {result,display,receipt,overview,base} from './model.js';
 import {translator} from './i18n.js';
 import {icon,logo} from './icons.js';
 import css from './ui.css';
 
-export const defaults = {lang:'system',theme:'system',left:false,quiet:false,show:true,compact:false,notify:false};
+export const defaults = {lang:'system',theme:'system',left:false,quiet:false,show:true,compact:false,notify:false,ask:false};
 export function preferences(p) {
   const out = {...defaults};
   for (const k of Object.keys(defaults)) if (typeof defaults[k] === 'boolean' && typeof p?.[k] === 'boolean') out[k] = p[k];
@@ -40,6 +40,7 @@ export function panel(root,api,mode='page') {
   const floating=mode==='page', isPopup=mode==='popup';
   let opened=!floating,view='home',disclose=false,selected='',notice='',timer,snack='',feedbackTimer;
   let activeChoice='',drag=false,pos=null,placing=false;
+  let priorView='',priorDetails=false,priorRow='',priorPrefs;
   let t=translator('system'), prefs;
   function action(name,label,fn) { const n=button('tool',t(label),fn,ico(name,17)); n.dataset.key=label;return n; }
   function go(place='home',key='') {
@@ -64,13 +65,23 @@ export function panel(root,api,mode='page') {
   function sourcePair(row,s) {
     const value=s.code==='conflict'?t('multi'):display(s.value);
     const to=s.source==='label'?'answer':s.source;
-    const left=span('route-key',t('requested')), right=span('route-key',t(to));
-    const first=el('strong','route-value',display(row.requested));
-    first.title=row.requested||t('noData');
+    const saved=row.mode==='saved';
+    const firstLabel=saved ? row.savedDefault?'savedDefault':row.resolved.length?'answer':'requested' : 'requested';
+    const firstValue=saved ? row.savedDefault || (row.resolved.length?row.label:'') : row.requested;
+    const left=span('route-key',t(firstLabel)), right=span('route-key',t(to));
+    const first=el('strong','route-value',display(firstValue));
+    first.title=firstValue||t('noData');
     const second=el('strong','route-value accent',value); second.title=s.value||t('noData');
+    const extra=row.phase==='complete' && s.source!=='reported' &&
+      (row.reported || row.ask==='auto' || row.ask==='manual');
+    const mismatch=extra && row.reported && !['conflict','partial','task'].includes(s.code) &&
+      ['resolved','completed','recovered'].includes(s.source) && base(row.reported)!==base(s.value);
+    const claim=extra?el('div','route-row claim',span('route-key',t(mismatch?'claimDiff':'reported')),
+      el('strong','route-value',row.reported?display(row.reported):t('notReported'))):null;
+    if(mismatch)claim.dataset.tone='caution';
     return el('div','route',
-      span('path-line',span('endpoint start'),span('endpoint end')),
-      el('div','route-row',left,first),el('div','route-row',right,second));
+      (!saved || firstValue)?el('div','route-row',left,first):null,el('div','route-row',right,second),
+      claim);
   }
   function fields(row) {
     const data = [
@@ -78,6 +89,16 @@ export function panel(root,api,mode='page') {
       ['resolved_model_slug',row.resolved.join(' / ')],
       ['server_ste_metadata.model_slug',row.server.join(' / ')],
       ['assistant.metadata.model_slug',row.label],
+      ['data-message-model-slug',row.pageLabel],
+      ['response.completed.model',row.completed?.join(' / ')],
+      ['response.created.model',row.created],
+      ['default_model_slug',row.savedDefault],
+      ['requested_model_slug',row.serverRequest],
+      ['user.metadata.resolved_model_slug',row.inputRoutes?.join(' / ')],
+      ['saved.metadata.resolved_model_slug',row.recovered],
+      ['runtime',row.runtime],
+      ['self_report',row.reported],
+      ['model_question',row.ask],
       ['openai-model · x-openai-model',row.header.join(' / ')],
       ['thinking_effort',row.effort],
       ['did_auto_switch_to_reasoning',row.automatic ? 'true' : ''],
@@ -86,13 +107,13 @@ export function panel(root,api,mode='page') {
     if (row.phase === 'label') data.splice(0,data.length,['data-message-model-slug',row.label]);
     const table=el('dl','fields');
     for (const [i,[key,v]] of data.entries()) {
-      if (!v && i>3) continue;
+      if (!v && (i>3 || row.mode==='saved')) continue;
       table.append(el('dt','',key),el('dd',v?'':'absent',v||t('noData')));
     }
     const trigger=button('row full evidence',t('sources'),()=>{
       disclose=!disclose; render();
       if(disclose) screen.querySelector('.evidence')?.scrollIntoView({block:'nearest'});
-    },ico('evidence',16),span('grow',t('sources')),span('transport',row.mode==='page'?t('page'):row.mode.toUpperCase()),ico(disclose?'down':'details',14));
+    },ico('evidence',16),span('grow',t('sources')),span('transport',['page','saved'].includes(row.mode)?t(row.mode):row.mode.toUpperCase()),ico(disclose?'down':'details',14));
     trigger.dataset.key='evidence'; trigger.setAttribute('aria-expanded',String(disclose));
     return el('div','inspector',trigger,disclose?table:null,
       disclose?button('copy full',t('copy'),()=>copy(row),ico('copy',15),t('copy')):null);
@@ -104,6 +125,13 @@ export function panel(root,api,mode='page') {
         span('subtle time',stamp(row.at),row.effort?' · '+row.effort:''):null));
     const body=el('div','report',head,row?sourcePair(row,s):null,el('p','explain',t(s.code,true)));
     body.dataset.tone=s.tone;
+    if(!api.demo && !isPopup && ['selfOnly','selfDiff','unconfirmed','unknown','savedLabel','runtimeOnly','labelDiff','serverDiff','headerOnly','headerDiff','label','createdOnly'].includes(s.code)) {
+      const links=el('div','follow-up');
+      if(!prefs.ask && !row.reported)
+        links.append(button('text-link ask-prefs',t('ask'),()=>{go('settings');screen.querySelector('[data-key="ask"]')?.focus();},t('ask'),ico('details',14)));
+      if(api.lab)links.append(button('text-link check-lab',t('lab'),e=>{if(e.isTrusted)api.lab();},t('lab'),ico('arrow',14)));
+      if(links.childElementCount)body.append(links);
+    }
     if (row && row.phase!=='label' && row.mode!=='page' && api.rows().length>1 && !isPopup) {
       const rows=api.rows(), idx=rows.findIndex(r=>r.key===row.key);
       const prev=action('left','prev',()=>go('home',rows[idx+1]?.key));
@@ -114,7 +142,7 @@ export function panel(root,api,mode='page') {
     return el('div','report-content',body,row ? fields(row) : null);
   }
   function toggle(k,label,onChange,sub='') {
-    const b=button('row full toggle',t(label),onChange || (()=>api.set({[k]:!prefs[k]})),
+    const b=button('row full toggle',t(label),onChange || (e=>{if(k!=='ask'||e.isTrusted)api.set({[k]:!prefs[k]});}),
       el('div','grow',span('control-name',t(label)),sub?el('p','small',t(sub)):null),
       span('switch',span('knob')));
     b.dataset.key=k; b.setAttribute('role','switch'); b.setAttribute('aria-checked',String(!!prefs[k]));
@@ -133,6 +161,7 @@ export function panel(root,api,mode='page') {
   function settings() {
     return el('div','options',
       choices('theme','theme',['system','light','dark']),choices('lang','language',['system','zh','en']),
+      !api.demo?toggle('ask','ask',null,'askInfo'):null,
       floating?toggle('compact','mini'):null,
       floating?toggle('left','dock',()=>{pos=null;api.set({left:!prefs.left});}):null,
       floating?toggle('quiet','quiet',null,'quietInfo'):null,
@@ -145,13 +174,18 @@ export function panel(root,api,mode='page') {
     if (!rows.length) list.append(el('p','empty',t('empty')));
     for (const [i,row] of rows.entries()) {
       const s=result(row);
-      const name=[display(row.requested),s.value?display(s.value):'—'].join(' → ');
+      const initial=row.mode==='saved'?row.savedDefault || (row.resolved.length?row.label:''):row.requested;
+      const name=(initial?display(initial)+' → ':'')+display(s.value);
       const item=button('row full history-item',name+' '+t(s.code),()=>go('home',i?row.key:''),
         span('dot'),el('div','grow',span('history-name',name),span('small',t(s.code))),
         span('time',stamp(row.at)),ico('details',14));
       item.dataset.tone=s.tone;item.dataset.key=row.key;list.append(item);
     }
-    return el('div','history',list,el('p','small pad',t('memory')),
+    const {routed,total,agree,paired,changed}=overview(rows);
+    const metric=(key,value)=>el('div','metric',span('small',t(key)),el('strong','',value));
+    const summary=el('div','counts',metric('finalCount',routed+' / '+total),metric('changedCount',String(changed)),
+      paired?metric('agreeCount',agree+' / '+paired):null);
+    return el('div','history',total?summary:null,list,el('p','small pad',t('memory')),
       rows.length?button('clear',t('clear'),()=>{api.clear();go();},ico('clear',15),t('clear')):null);
   }
   function card(row) {
@@ -183,7 +217,7 @@ export function panel(root,api,mode='page') {
   function pill(row) {
     const s=result(row);
     const shortValue=display(s.value).replace(' · Work','');
-    const showValue=['label','different','liveDiff','unconfirmed','serverDiff','headerDiff','auto','unknown'].includes(s.code) && s.value;
+    const showValue=['label','different','liveDiff','unconfirmed','serverDiff','headerDiff','auto','unknown','savedDiff','savedRoute','savedLabel','labelDiff','createdOnly','selfDiff','selfOnly','inputDiff','inputSame','recoveredSame','recoveredDiff'].includes(s.code) && s.value;
     const brief=s.code==='same'?display(s.value):s.code==='running'?(row?.requested?display(row.requested):t('processing')):
       s.code==='waiting'?'SaysWho':showValue?t(s.code)+' · '+shortValue:t(s.code);
     const mini=prefs.compact && s.code!=='different';
@@ -192,13 +226,19 @@ export function panel(root,api,mode='page') {
       mini?logo(doc):span('dot'), mini?span('dot'):span('summary',brief),
       !mini&&s.code==='same'?ico('good',14):!mini&&s.tone==='warn'?ico('warn',16):!mini?ico('down',13):null);
     b.dataset.tone=s.tone; b.dataset.key='pill'; b.setAttribute('aria-expanded','false');
+    if(['running','handoff'].includes(row?.phase))b.dataset.busy='true';
     return b;
+  }
+  const motion=win.matchMedia('(prefers-reduced-motion: no-preference)');
+  function reveal(node,offset='translateY(5px)') {
+    if(motion.matches && node?.animate)node.animate([{opacity:.42,transform:offset},{opacity:1,transform:'none'}],
+      {duration:210,easing:'cubic-bezier(.22,.76,.24,1)'});
   }
   function render() {
     prefs=preferences(api.prefs());t=translator(prefs.lang);
     glass.lang=t.lang;glass.dataset.theme=prefs.theme;glass.dataset.side=prefs.left?'left':'right';
     if (prefs.theme==='system' && api.theme?.()) glass.dataset.theme=api.theme();
-    const focus=root.activeElement?.dataset?.key || doc.activeElement?.dataset?.key;
+    const focus=root.activeElement?.dataset?.key;
     const oldScroll=screen.querySelector('.card')?.scrollTop || 0;
     const wasOpen=!!screen.querySelector('.card');
     const row=api.rows().find(r=>r.key===selected)||api.current();
@@ -206,7 +246,8 @@ export function panel(root,api,mode='page') {
     if(selected&&!shown) selected='';
     const current=result(row);
     glass.dataset.tone=current.tone;
-    if (current.code!==activeChoice) {
+    const statusChange=current.code!==activeChoice;
+    if (statusChange) {
       activeChoice=current.code; live.textContent=t(current.code);
     }
     if (floating&&!prefs.show) {screen.replaceChildren();return;}
@@ -218,7 +259,24 @@ export function panel(root,api,mode='page') {
       screen.append(alert);
     }
     if(snack)screen.append(el('div','snack',snack));
-    const item=screen.querySelector('.card'); if(item) {item.scrollTop=oldScroll;if(wasOpen)item.style.animation='none';}
+    const item=screen.querySelector('.card');
+    const navigation=priorView!==view || priorRow!==selected;
+    if(item) {
+      if(!navigation)item.scrollTop=oldScroll;
+      if(wasOpen) {
+        item.style.animation='none';
+        if(navigation)reveal(item.children[1],view==='home'?'translateX(-7px)':'translateX(9px)');
+        else if(disclose && !priorDetails)reveal(item.querySelector('.fields'));
+        else if(statusChange)reveal(item.querySelector('.status-head'));
+      }
+      if(priorPrefs && motion.matches)for(const control of item.querySelectorAll('.toggle[data-key]')){
+        const key=control.dataset.key;
+        if(priorPrefs[key]!==prefs[key])control.querySelector('.knob')?.animate?.(
+          [{transform:'translateX('+(prefs[key]?2:16)+'px)'},{transform:'translateX('+(prefs[key]?16:2)+'px)'}],
+          {duration:190,easing:'cubic-bezier(.22,.8,.28,1)'});
+      }
+    } else if(wasOpen || statusChange)reveal(screen.querySelector('.summary'),'translateY(2px)');
+    priorView=view;priorDetails=disclose;priorRow=selected;priorPrefs=prefs;
     if (focus) [...screen.querySelectorAll('[data-key]')].find(n=>n.dataset.key===focus)?.focus({preventScroll:true});
     place();
   }
@@ -276,7 +334,6 @@ export function panel(root,api,mode='page') {
     if (!opened && !prefs.quiet && floating) {
       notice=key;timer=win.setTimeout(()=>{notice='';render();},9400);
     }
-    render();
   }
   render();
   return {render,notify,open:()=>go(),minimize,go,glass};

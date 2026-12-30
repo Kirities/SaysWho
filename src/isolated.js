@@ -1,6 +1,7 @@
-import {eventKey} from './watch.js';
+import {eventKey,askKey} from './watch.js';
 import {client} from './client.js';
 const instance=client({
+  lab:()=>chrome.runtime.sendMessage({type:'lab'}).catch(()=>{}),
   storage:{
     read:()=>chrome.storage.local.get(null),
     write:patch=>{try{chrome.storage.local.set(patch).catch(()=>{});}catch{}},
@@ -13,7 +14,11 @@ const instance=client({
     if(sender.id===chrome.runtime.id && !sender.tab)reply(fn(request));
   })
 });
+window.addEventListener(askKey,e=>{
+  e.stopImmediatePropagation();
+  if(chrome.runtime?.id && instance.api.prefs().ask)e.preventDefault();
+},{capture:true});
 document.addEventListener(eventKey,e=>{
-  if(typeof e.detail!=='string'||e.detail.length>3500)return;
+  if(typeof e.detail!=='string'||e.detail.length>4096)return;
   try { instance.receive(JSON.parse(e.detail)); } catch {}
 });

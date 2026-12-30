@@ -87,10 +87,18 @@ cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation
 .sayswho .route-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:23px}
 .sayswho .route-key{font-size:12.5px;white-space:nowrap;color:var(--dim)}
 .sayswho .route-value{font-size:14.5px;font-weight:610;text-align:right;line-height:1.4;letter-spacing:-.15px;overflow-wrap:anywhere}
-.sayswho .path-line{position:absolute;left:3px;top:25px;bottom:13px;border-left:1.4px solid color-mix(in srgb,var(--dim) 34%,transparent)}
-.sayswho .endpoint{position:absolute;border:1.5px solid var(--dim);height:7px;width:7px;left:-4px;border-radius:50%;background:var(--paper)}
-.sayswho .endpoint.start{top:-4px}
-.sayswho .endpoint.end{bottom:-4px;background:var(--accent);border-color:var(--accent)}
+.sayswho .route-row{position:relative}
+.sayswho .route-row:before{content:'';position:absolute;left:-17px;top:calc(50% - 3.5px);border:1.5px solid var(--dim);height:4px;width:4px;border-radius:50%}
+.sayswho .route-row:not(:last-child):after{content:'';position:absolute;left:-14px;top:calc(50% + 4px);height:calc(100% + 1px);border-left:1px solid color-mix(in srgb,var(--dim) 34%,transparent)}
+.sayswho .route-row:nth-child(2):before{background:var(--accent);border-color:var(--accent)}
+.sayswho .claim .route-value{font-weight:510;color:var(--dim);font-size:13px}
+.sayswho .claim[data-tone=caution] .route-value,.sayswho .claim[data-tone=caution] .route-key{color:var(--accent)}
+.sayswho .follow-up{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:5px}
+.sayswho .follow-up .text-link{padding:0}
+.sayswho .counts{display:flex;flex-wrap:wrap;gap:5px 12px;justify-content:space-between;background:var(--secondary);border-radius:15px;padding:12px;margin:1px 0 8px}
+.sayswho .metric{display:grid;gap:2px}
+.sayswho .metric strong{font-size:16px;font-weight:620;font-variant-numeric:tabular-nums}
+.sayswho .metric .small{font-size:11px}
 .sayswho .accent{color:var(--accent)}
 .sayswho .explain,.sayswho .small{color:var(--dim);font-size:12px;line-height:1.6;letter-spacing:.01px;font-weight:400}
 .sayswho .explain{margin-top:12px;text-wrap:pretty}
@@ -151,9 +159,10 @@ cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation
 @media(max-width:360px){.sayswho .route-value{font-size:13px}.sayswho .bar{gap:3px}.sayswho .choice{padding:4px 6px;min-width:35px}.sayswho .report{padding:12px}}
 @media(prefers-reduced-motion:no-preference){
   .sayswho.page .card,.sayswho .notice{animation:sayswho-see .23s cubic-bezier(.2,.76,.2,1) both;transform-origin:92% 0}
-  .sayswho [data-tone=live] .dot{animation:sayswho-pulse 1.8s ease-in-out infinite}
+  .sayswho[data-side=left] .card{transform-origin:8% 0}
+  .sayswho .pill[data-busy=true] .dot{animation:sayswho-pulse 1.8s ease-in-out infinite}
   @keyframes sayswho-see{from{opacity:.65;transform:scale(.97) translateY(-2px)}to{opacity:1;transform:none}}
-  @keyframes sayswho-pulse{0%,100%{opacity:.7}50%{opacity:1;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 13%,transparent)}}
+  @keyframes sayswho-pulse{0%,100%{opacity:.6;transform:scale(.9)}50%{opacity:1;transform:scale(1.12)}}
 }
 @media(prefers-reduced-motion:reduce){.sayswho *{transition:none!important;animation:none!important}}
 @media print{.sayswho.page{display:none}}

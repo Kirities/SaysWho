@@ -12,6 +12,7 @@ const samples={
   different:{resolved_model_slug:'gpt-6',model_slug:'gpt-6.3-astra-wm'},
   same:{resolved_model_slug:'gpt-6.3-astra-wm',model_slug:'gpt-6.3-astra-wm'},
   unconfirmed:{model_slug:'gpt-6.3-astra-wm'},
+  self:{},
   auto:{model_slug:'gpt-6.2-sol',resolved_model_slug:'gpt-6.2-sol',did_auto_switch_to_reasoning:true},
   conflict:{model_slug:'gpt-6',resolved_model_slug:'gpt-6'}
 };
@@ -26,15 +27,15 @@ function simulate(which,delay=0) {
   active=which;
   [...(pills?.children||[])].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.option===active)));
   const request=which==='auto'?'auto':'gpt-6.3-astra-wm';
-  const turn=book.start({requested:request,effort:'high'},'/');chosen=turn;
+  const turn=book.start({requested:request,effort:'high',ask:which==='self'?'auto':''},'/');chosen=turn;
   const play=()=>{
-    const d=decoder(e=>book.apply(turn,e,'sse')),stream=eventReader(d.accept,d.issue);
+    const d=decoder(e=>book.apply(turn,e,'sse'),undefined,()=>which==='self'),stream=eventReader(d.accept,d.issue);
     const metadata={model_slug:request};
     if(which==='conflict')metadata.resolved_model_slug='gpt-6.2-sol';
     const events=[{message:{author:{role:'assistant'},metadata}},{type:'server_ste_metadata',metadata:samples[which]}];
+    if(which==='self')events[0].message.content={content_type:'text',parts:['SaysWho: GPT-6']};
     for (const ev of events)stream.push('data: '+JSON.stringify(ev)+'\n\n');
     stream.push('data: [DONE]\n\n');stream.end();book.endHTTP(turn);chosen=null;
-    modelBox?.render();
   };
   if(delay)timer=setTimeout(play,delay);else play();
 }
@@ -49,13 +50,14 @@ function init() {
   const swap=button('nav-tool',theme,()=>{prefs.theme=prefs.theme==='light'?'dark':'light';init();},span('moon'),theme);
   bar=el('header','',brand,el('div','tools',lang,swap));
   const headline=el('h1','',tr('这条回复，','Which model'),el('br',''),span('',tr('谁答的？','answered?')));
-  const explain=el('p','blurb',tr('点选一种场景，查看请求和响应的模型标识。展开「检测依据」可以核对原始字段。','Choose a scenario to compare the request and response. Open Evidence to inspect the reported IDs.'));
+  const explain=el('p','blurb',tr('选一个场景，对比请求和回复中的模型标识。','Choose a scenario to compare model IDs.'),el('br',''),
+    tr('展开「检测依据」，查看原始字段。','Open Evidence to see the reported fields.'));
   pills=el('div','choices');
   for(const [key,title] of [
     ['different',tr('标识不同','Different IDs')],['same',tr('标识一致','Matching IDs')],
-    ['unconfirmed',tr('信息不足','Missing route')],['auto',tr('自动模式','Automatic')],
-    ['conflict',tr('字段冲突','Conflicting IDs')]]){
-    const n=button('option',title,()=>{modelBox.open();simulate(key,580);},span('disc '+key),title);
+    ['self',tr('模型自报','Self-report')],['auto',tr('自动模式','Automatic')],
+    ['unconfirmed',tr('缺少路由','Missing route')],['conflict',tr('字段冲突','Conflicting IDs')]]){
+    const n=button('option',title,()=>{modelBox.open();simulate(key,400);},span('disc '+key),title);
     n.dataset.option=key;n.setAttribute('aria-pressed',String(key===active));pills.append(n);
   }
   const copy=el('div','intro',headline,explain,pills);

@@ -16,6 +16,9 @@ const sample=(route,request=a)=>enc({message:{id:'answer',author:{role:'assistan
   content:{parts:['I used '+request,privateText,JSON.stringify({resolved_model_slug:a})]}}})
   +enc({type:'server_ste_metadata',metadata:{model_slug:request,...(route?{resolved_model_slug:route}:{})}})+'data: [DONE]\n\n';
 const fixtures={
+  rendered:enc({message:{id:'late-answer',author:{role:'assistant'},metadata:{}}})+'data: [DONE]\n\n',
+  self:enc({message:{id:'self-reply',author:{role:'assistant'},metadata:{model_slug:a},content:{parts:[privateText+'\nSaysWho: GPT-6']}}})+'data: [DONE]\n\n',
+  paired:enc({message:{id:'pair-reply',author:{role:'assistant'},metadata:{model_slug:a,resolved_model_slug:a},content:{parts:[privateText+'\nSaysWho: GPT-6.3 Astra']}}})+'data: [DONE]\n\n',
   match:sample(a),diff:sample(b),absent:sample(null),auto:sample(b,'auto'),privacy:sample(null),
   handoff:enc({type:'stream_handoff'})+enc({type:'subscribe_ws_topic',topic_id:'sample_topic'}),
   json:JSON.stringify({message:{author:{role:'assistant'},metadata:{model_slug:a,resolved_model_slug:b}}}),
@@ -72,8 +75,14 @@ try {
     }
     if(route.request().method()==='POST'){
       const k=u.searchParams.get('case');
-      seen.push([k,route.request().headers()['x-fixture']]);
+      seen.push([k,route.request().headers()['x-fixture'],route.request().postDataJSON().messages.at(-1).content.parts[0]]);
       return route.fulfill({status:k==='failed'?503:200,contentType:k==='json'?'application/json':'text/event-stream',body:fixtures[k]});
+    }
+    if(u.pathname==='/backend-api/conversation/identity'){
+      const saved={current_node:'self-reply',conversation_id:'identity',mapping:{
+        'self-reply':{message:{id:'self-reply',author:{role:'assistant'},metadata:{model_slug:a,resolved_model_slug:b},
+          status:'finished_successfully',content:{parts:[privateText]}}}}};
+      return route.fulfill({contentType:'application/json',body:JSON.stringify(saved)});
     }
     return route.fulfill({contentType:'text/html',body:fixtureHTML});
   });
@@ -169,9 +178,57 @@ try {
   assert.ok(seen.every(([,header])=>header==='untouched'));
   assert.equal(seen.filter(([kind])=>kind==='handoff').length,1);
   console.log('MV3 • responsive bounds and preferences-only local storage');
+  assert.ok(seen.every(([, ,body])=>body===privateText));
+  await p.setViewportSize({width:1180,height:840});
+  await p.evaluate(()=>history.pushState({},'', '/c/identity'));
+  await expectText(p,'.pill','Page label only');
+  await p.locator('.pill').click();
+  await p.locator('[data-key="settings"]').click();
+  const ask=p.locator('[data-key="ask"]');
+  assert.equal(await ask.getAttribute('aria-checked'),'false');
+  await ask.click();await tick(p,'[data-key="ask"][aria-checked="true"]');
+  await shoot(p,'.card','auto-ask');
+  await p.locator('[data-key="close"]').click();
+  await request(p,'self','request');
+  await expectText(p,'.pill','Self-report differs');
+  assert.equal(seen.at(-1)[2].split('End with a separate line').length,2);
+  assert.equal(await p.locator('.notice').count(),0);
+  assert.equal(await p.locator('textarea').inputValue(),'untouched');
+  await p.locator('.pill').click();await tick(p,'.check-lab');
+  const newPage=context.waitForEvent('page');
+  await p.locator('.check-lab').click();
+  const offline=await newPage;await tick(offline,'textarea');assert.equal(offline.url(),extURL+'lab.html');
+  await offline.close();await p.bringToFront();
+  await p.evaluate(()=>fetch('/backend-api/conversation/identity').then(r=>r.json()).then(x=>x.current_node));
+  await expectText(p,'.card h2','Saved route differs');
+  await expectText(p,'.claim','GPT‑6');
+  await request(p,'paired','blob');await expectText(p,'.card h2','Model IDs match');
+  await expectText(p,'.claim','Astra');await shoot(p,'.card','self-report');
+  await p.locator('[data-key="recent"]').click();
+  assert.equal(await p.locator('.history-item').count(),2);
+  assert.equal(await p.locator('.metric strong').last().innerText(),'2 / 2');
+  await shoot(p,'.card','history');
+  await p.locator('[data-key="back"]').click();
+  await request(p,'rendered');await expectText(p,'.card h2','Route unavailable');
+  await p.evaluate(()=>{
+    document.querySelector('main').insertAdjacentHTML('beforeend',
+      '<div data-message-author-role="assistant" data-message-id="other"><div class="markdown"><p>SaysWho: GPT-5</p></div></div>'+
+      '<div data-message-author-role="assistant" data-message-id="late-answer" data-message-model-slug="gpt-6.3-astra-wm"><div class="markdown"><p>PRIVATE</p><pre>SaysWho: GPT-4</pre></div></div>');
+  });
+  await p.locator('[data-key="evidence"]').click();await expectText(p,'.fields','data-message-model-slug');
+  assert.doesNotMatch(await p.locator('.card').innerText(),/PRIVATE|GPT.4|GPT.5/);
+  await p.evaluate(()=>{document.querySelector('[data-message-id="late-answer"] pre').outerHTML='<p><strong>SaysWho:</strong> GPT‑6</p>';});
+  await expectText(p,'.card h2','Self-report differs');await expectText(p,'.route','GPT‑6');
+  assert.equal(seen.filter(([k])=>k==='rendered').length,1);
+  await p.locator('[data-key="settings"]').click();
+  await ask.click();await tick(p,'[data-key="ask"][aria-checked="false"]');
+  await request(p,'self');assert.equal(seen.at(-1)[2],privateText);
+  assert.equal(seen.filter(([k])=>k==='self').length,2);
+  assert.doesNotMatch(JSON.stringify(await sw.evaluate(()=>chrome.storage.local.get(null))),/PRIVATE|reply|input-|identity/);
+  console.log('MV3 • opt-in, same-turn self-report, saved recovery, comparison counts, lab, opt-out');
   await p.close();
   const preview=await localPage('SaysWho-Preview.html',{width:1250,height:760});
-  for(const [opt,text] of [['same','模型标识一致'],['auto','自动选择'],['unconfirmed','路由未确认'],['conflict','字段互相矛盾'],['different','模型标识不同']]){
+  for(const [opt,text] of [['same','模型标识一致'],['auto','自动选择'],['self','自报型号不同'],['unconfirmed','路由未确认'],['conflict','字段互相矛盾'],['different','模型标识不同']]){
     await preview.locator('[data-option="'+opt+'"]').click();await expectText(preview,'.card h2',text);
   }
   for(const width of [320,360,390,768,900,1440]){
@@ -186,8 +243,18 @@ try {
   await preview.screenshot({path:out+'/preview-en.png',fullPage:true});
   await preview.addScriptTag({content:await readFile(require.resolve('axe-core/axe.min.js'),'utf8')});
   const audit=await preview.evaluate(async()=> (await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa']}})).violations.map(v=>[v.id,v.nodes.length]));
-  console.log('Preview • five scenarios, six widths, WCAG findings',JSON.stringify(audit));
+  console.log('Preview • six scenarios, six widths, WCAG findings',JSON.stringify(audit));
   assert.deepEqual(audit,[]);
+  await preview.locator('[data-key="settings"]').click();
+  assert.equal(await preview.locator('.options').evaluate(el=>el.getAnimations().length),0);
+  await preview.emulateMedia({reducedMotion:'no-preference'});
+  await preview.evaluate(()=>{
+    const root=document.querySelector('.slot').shadowRoot;
+    root.querySelector('[data-key="back"]').click();
+    if(!root.querySelector('.report-content').getAnimations().length)throw new Error('No navigation animation');
+    root.querySelector('[data-key="evidence"]').click();
+    if(!root.querySelector('.fields').getAnimations().length)throw new Error('No evidence animation');
+  });
   await preview.close();
   const langpage=await context.newPage();
   await langpage.goto(extURL+'lab.html');

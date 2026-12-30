@@ -47,7 +47,7 @@ const userHeader=`// ==UserScript==
 // @name         SaysWho — Model Monitor for ChatGPT
 // @namespace    sayswho.local
 // @version      ${version}
-// @description  Compare model labels on the current page. No additional requests.
+// @description  Compare ChatGPT route fields and optional model self-reports on the current page.
 // @match        https://chatgpt.com/*
 // @match        https://chat.openai.com/*
 // @grant        none
