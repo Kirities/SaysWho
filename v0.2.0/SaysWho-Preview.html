@@ -1,0 +1,1803 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SaysWho · Interactive preview</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#eff3fc;--ink:#161b2a;--dim:#535e72;--blue:#1266cb;--sheen:#ffffff70;--hover:#fffe;--stroke:#556a951f;--soft:#ffffff38;--sky:#80bbff80;--iris:#afa2ff57;--mint:#92eae76e}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111420;--ink:#f7f9ff;--dim:#bbbed0;--blue:#87bfff;--sheen:#ffffff0e;--hover:#ffffff21;--stroke:#afbad532;--soft:#ffffff03;--sky:#2662ad73;--iris:#64437c82;--mint:#22635d66}
+body{margin:0;min-height:100dvh;color:var(--ink);font:400 15px/1.57 -apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;-webkit-font-smoothing:antialiased;background:radial-gradient(ellipse 44% 66% at 83% 75%,var(--iris),transparent 85%),radial-gradient(ellipse 45% 62% at 74% 40%,var(--sky),transparent 85%),radial-gradient(ellipse 60% 54% at 98% 6%,var(--mint),transparent 78%),linear-gradient(128deg,var(--sheen),transparent 60%),var(--bg);background-attachment:fixed}
+#shell{min-height:100dvh;max-width:1250px;margin:auto;display:flex;flex-direction:column;justify-content:space-between;padding:0 clamp(26px,6.2vw,92px)}
+header,.brand,.tools,.nav-tool,.choices,.option{display:flex;align-items:center}
+header{justify-content:space-between}
+header{min-height:100px}
+.brand{gap:10px;font-weight:660;font-size:23px;letter-spacing:-.75px}
+.mark{width:34px;height:34px;display:flex;flex:none}
+.mark svg{width:100%;height:100%}
+.tools{gap:6px}
+.tag{font-size:11.5px;color:var(--dim);letter-spacing:.05em;font-weight:500;border:1px solid var(--stroke);border-radius:40px;padding:3px 9px}
+button{font:inherit;border:0;cursor:pointer;background:none;color:inherit;transition:background-color .2s,transform .18s}
+button:hover{background-color:var(--hover)}
+button:focus-visible{outline:3px solid #429aff88;outline-offset:2px}
+button:active{transform:scale(.97)}
+.nav-tool{gap:7px;border-radius:50px;padding:8px 13px;font-size:13px;font-weight:500;color:var(--ink)}
+.moon{display:inline-block;width:14px;height:14px;border:1.4px solid currentColor;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%);transform:rotate(28deg)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,.95fr);gap:5%;align-items:center;flex:1;padding:32px 0 clamp(70px,13vh,146px)}
+.intro{padding-left:2%}
+h1,p{margin:0}
+h1{font-size:clamp(43px,4.8vw,63px);line-height:1.19;letter-spacing:-.052em;font-weight:670}
+h1 span{color:var(--blue)}
+.blurb{color:var(--dim);margin:25px 0 27px;max-width:390px;font-size:16px;line-height:1.85;text-wrap:pretty}
+.choices{gap:10px;flex-wrap:wrap;max-width:421px}
+.option{border-radius:80px;font-size:13px;font-weight:520;padding:10px 16px;gap:9px;background:var(--sheen);border:1px solid var(--stroke)}
+.option[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:0 3px 9px #17223514}
+.disc{width:8px;height:8px;border-radius:50%;background:#97a2b8}
+.different{background:#ff954b}.same{background:#22c794}.auto{background:#419fff}.conflict{background:#d2a24e}.self{background:#9981ef}
+.stage{position:relative;display:grid;place-items:center;min-height:400px}
+.stage:before,.stage:after{content:"";position:absolute;left:50%;top:50%;border-radius:50%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;border:1px solid var(--sheen);width:min(43vw,533px);mask:linear-gradient(145deg,#000 30%,#0002 54%,#000)}
+.stage:before,.stage:after{width:min(32vw,395px)}
+.stage:before{transform:translate(-64%,-36%)}
+.stage:after{transform:translate(-36%,-64%);background:var(--soft)}
+.slot{z-index:1;position:relative}
+@media(max-width:850px){#shell{max-width:605px;padding:0 21px}header{min-height:72px}main{grid-template-columns:1fr;gap:34px;padding:24px 0 38px}.intro{padding:0 2%}h1{font-size:42px}.stage{min-height:0}.stage:before,.stage:after{display:none}.blurb{font-size:14px;margin:14px 0 17px;max-width:480px}.choices{gap:7px}.option{padding:8px 11px;font-size:12px}.nav-tool{padding:7px 8px}.tag{font-size:10px}.brand{font-size:20px;gap:7px}.mark{width:29px;height:29px}.tools{gap:0}}
+@media(max-width:410px){#shell{padding:0 10px}main{gap:22px;display:block}.intro{margin-bottom:24px}h1{font-size:36px}.nav-tool{font-size:12px}.brand{font-size:19px}.stage{margin:auto}.tag{display:none}.option{font-size:11.5px;padding:7px 10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body><div id="shell"></div>
+<script>(() => {
+  // src/model.js
+  var phases = ["running", "handoff", "complete", "partial", "timeout", "failed", "cancelled", "label"];
+  var modes = ["sse", "json", "ws", "page", "http", "saved"];
+  var knownEfforts = ["none", "instant", "minimal", "light", "low", "standard", "medium", "high", "xhigh", "extra_high", "max", "pro", "ultra", "extended", "heavy", "thinking", "auto"];
+  var autoNames = ["auto", "default", "router", "chatgpt", "dynamic", "auto-thinking", "automatic"];
+  var unique = (array) => [...new Set(array.filter(Boolean))];
+  var id = (v) => typeof v === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,159}$/.test(v) ? v : "";
+  var model = (v) => typeof v === "string" && v.length <= 72 && /^(?:(?:chatgpt|gpt|o[1-9]\d*|codex)(?:[._-][a-z0-9]+){0,12}|auto(?:-thinking)?|default|router|dynamic|automatic)$/i.test(v) ? v : "";
+  var effort = (v) => typeof v === "string" && knownEfforts.includes(v.toLowerCase()) ? v.toLowerCase() : "";
+  var names = (values) => Array.isArray(values) ? unique(values.slice(0, 5).map(model)) : [];
+  function clean(input) {
+    if (!input || !id(input.key) || !phases.includes(input.phase) || !modes.includes(input.mode)) return null;
+    return {
+      key: id(input.key),
+      phase: input.phase,
+      mode: input.mode,
+      requested: model(input.requested),
+      resolved: names(input.resolved),
+      server: names(input.server),
+      header: names(input.header),
+      label: model(input.label),
+      completed: names(input.completed),
+      created: model(input.created),
+      pageLabel: model(input.pageLabel),
+      savedDefault: model(input.savedDefault),
+      serverRequest: model(input.serverRequest),
+      inputRoutes: names(input.inputRoutes),
+      recovered: model(input.recovered),
+      ask: ["auto", "manual", "skipped"].includes(input.ask) ? input.ask : "",
+      reported: ["auto", "manual"].includes(input.ask) && input.phase === "complete" ? model(input.reported) : "",
+      runtime: ["Harmony", "Codex", "cca"].includes(input.runtime) ? input.runtime : "",
+      task: input.task === true,
+      effort: effort(input.effort),
+      automatic: input.automatic === true,
+      incomplete: input.incomplete === true,
+      at: Number.isSafeInteger(input.at) && input.at > 0 && input.at <= Date.now() + 1e4 ? input.at : Date.now()
+    };
+  }
+  function canonical(s) {
+    return (s || "").toLowerCase().replace(/^gpt-(\d+)-([0-9])(?=-|$)/, "gpt-$1.$2");
+  }
+  var base = (s) => canonical(s).replace(/-\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/, "").replace(/-wm$/, "");
+  var automatic = (s) => autoNames.includes(canonical(s)) || /(?:^|-)auto(?:-|$)/.test(canonical(s));
+  function display(s) {
+    if (!s) return "—";
+    const pretty = canonical(s).replace(/-wm$/, "").replace(/^gpt-(?=\d)/, "GPT‑").replace(/^chatgpt(?=-|$)/, "ChatGPT").replace(/-/g, " ").replace(
+      /\b(astra|sol|luna|terra|pro|thinking|instant|auto|default|codex|chat|turbo|mini)\b/g,
+      (word) => word === "mini" ? word : word[0].toUpperCase() + word.slice(1)
+    );
+    return pretty + (/-wm$/i.test(s) ? " · Work" : "");
+  }
+  function result(r) {
+    if (!r) return { code: "waiting", tone: "idle", source: "none", value: "", alert: false };
+    const explicit = unique(r.resolved.map(canonical));
+    const completed = unique((r.completed || []).map(canonical));
+    const other = unique(r.server.map(canonical));
+    const hdr = unique((r.header || []).map(canonical));
+    const [source, value] = [
+      ["resolved", r.resolved[0]],
+      ["completed", r.completed?.[0]],
+      ["recovered", r.recovered],
+      ["inputRoute", r.inputRoutes?.[0]],
+      ["server", r.server[0]],
+      ["header", r.header?.[0]],
+      ["label", r.label || r.pageLabel],
+      ["created", r.created]
+    ].find(([, id2]) => id2) || ["none", ""];
+    const finished = r.phase === "complete";
+    const state = (code, tone = "idle", alert = false) => ({ code, tone, source, value, alert });
+    if (["failed", "cancelled", "timeout", "partial"].includes(r.phase)) return state(r.phase);
+    if (r.task) return state("task", "live");
+    if (explicit.length > 1 || completed.length > 1 || explicit.length && completed.length && base(explicit[0]) !== base(completed[0]) || !explicit.length && !completed.length && (other.length > 1 || hdr.length > 1)) return state("conflict", "caution");
+    if (!finished && r.phase !== "label") {
+      const provisional = !r.incomplete && r.requested && explicit.length === 1 && !r.automatic && !automatic(value) && !automatic(r.requested) && base(value) !== base(r.requested);
+      return provisional ? state("liveDiff", "caution") : state(r.phase, "live");
+    }
+    if (r.incomplete) return state("partial");
+    if (r.mode === "saved") {
+      const ref = r.savedDefault || r.label;
+      if (explicit.length && ref && !automatic(ref) && !automatic(value) && !r.automatic && base(ref) !== base(value))
+        return state("savedDiff", "caution");
+      return state(explicit.length ? "savedRoute" : "savedLabel");
+    }
+    if (source === "none" && r.runtime && !r.reported) return state("runtimeOnly");
+    if (!r.requested) return state(r.phase === "label" ? "label" : "noRequest");
+    if (automatic(r.requested) || automatic(value) || r.automatic) return state("auto", "live");
+    if (source === "recovered") return base(value) === base(r.requested) ? state("recoveredSame", "good") : state("recoveredDiff", "caution");
+    if (source === "inputRoute") {
+      if (unique(r.inputRoutes.map(canonical)).length > 1 || other.some((v) => base(v) !== base(r.requested) && base(v) !== base(value)))
+        return state("conflict", "caution");
+      return base(value) === base(r.requested) ? state("inputSame") : state("inputDiff", "caution");
+    }
+    if (r.reported && !["resolved", "completed"].includes(source) && (!value || base(value) === base(r.requested))) {
+      const diff = base(r.reported) !== base(r.requested);
+      return { ...state(diff ? "selfDiff" : "selfOnly", diff ? "caution" : "idle"), source: "reported", value: r.reported };
+    }
+    if (source === "label" && base(value) !== base(r.requested)) return state("labelDiff", "caution");
+    if (source === "created") return state("createdOnly");
+    if (source === "label" || source === "none") return state("unknown");
+    if (!explicit.length && !completed.length && hdr.length && other.length && base(hdr[0]) !== base(other[0])) return state("conflict", "caution");
+    if (source === "header") return base(value) === base(r.requested) ? state("headerOnly") : state("headerDiff", "caution");
+    if (canonical(r.requested) === canonical(value)) {
+      if (source === "server") return state("unconfirmed");
+      if ([...other, ...hdr].some((otherName) => base(otherName) !== base(value))) return state("mixed", "caution");
+      return state("same", "good");
+    }
+    if (base(r.requested) === base(value)) return state("variant");
+    if (source === "server") return state("serverDiff", "caution");
+    return state("different", "warn", true);
+  }
+  function overview(rows2) {
+    let total = 0, routed = 0, changed = 0, paired = 0, agree = 0;
+    for (const row of rows2) {
+      if (row.phase !== "complete" || row.task) continue;
+      total++;
+      const r = result(row);
+      if (row.incomplete || r.code === "conflict" || !["resolved", "completed", "recovered"].includes(r.source)) continue;
+      routed++;
+      if (r.alert || r.code === "recoveredDiff") changed++;
+      if (row.reported && !automatic(r.value)) {
+        paired++;
+        if (base(row.reported) === base(r.value)) agree++;
+      }
+    }
+    return { total, routed, changed, paired, agree };
+  }
+  function receipt(row) {
+    const r = clean(row);
+    if (!r) return null;
+    const { key, ...fields } = r;
+    return {
+      schema: "sayswho/1",
+      time: new Date(fields.at).toISOString(),
+      result: result(r).code,
+      source: fields.mode,
+      state: fields.phase,
+      model: fields.requested || null,
+      thinking_effort: fields.effort || null,
+      resolved_model_slug: fields.resolved,
+      server_ste_model_slug: fields.server,
+      model_headers: fields.header,
+      assistant_model_slug: fields.label || null,
+      response_completed_model: fields.completed,
+      response_created_model: fields.created || null,
+      page_model_slug: fields.pageLabel || null,
+      default_model_slug: fields.savedDefault || null,
+      requested_model_slug: fields.serverRequest || null,
+      user_resolved_model_slug: fields.inputRoutes,
+      saved_resolved_model_slug: fields.recovered || null,
+      runtime: fields.runtime || null,
+      self_report: fields.reported || null,
+      model_question: fields.ask || null,
+      multi_stage_hint: fields.task,
+      automatic_hint: fields.automatic,
+      incomplete: fields.incomplete
+    };
+  }
+
+  // src/i18n.js
+  var dict = {
+    ask: ["自动询问型号", "Ask for the model"],
+    askInfo: ["在普通文字消息后加一句，请模型在回复末尾注明型号。只发一次。", "Add a line to plain text messages asking for a model name at the end of the reply. One send."],
+    claimDiff: ["自报与路由不同", "Self-report differs"],
+    reported: ["模型自报", "Self-report"],
+    notReported: ["未自报", "No name given"],
+    skipped: ["本轮跳过自动询问", "Auto-ask skipped"],
+    selfOnly: ["已读到自报型号", "Self-report only", "回复自报的型号与请求相同。未见最终路由。", "The reply names the requested model. No final route was available."],
+    selfDiff: ["自报型号不同", "Self-report differs", "回复自报的型号与请求不同。可核对模型选择。", "The reply names another model. Check the model picker."],
+    finalCount: ["有路由记录", "Route available"],
+    agreeCount: ["自报与路由吻合", "Self-report matches route"],
+    changedCount: ["标识不同", "Different IDs"],
+    noPairs: ["暂无可比记录", "No pairs yet"],
+    task: ["多阶段任务", "Multi-stage task", "已识别到研究或图像任务。当前标识可能只属于规划阶段，无法代表最终使用的模型。", "A research or image task may involve several models. These labels could describe just its planning stage."],
+    liveDiff: ["路由暂有差异", "Live IDs differ", "当前路由标识与请求不同，仍在接收本轮信息。", "The current resolved ID differs. This turn is still in progress."],
+    waiting: ["等待新回复", "Waiting for a reply", "正常发送消息即可。SaysWho 会自动核对本页每轮可见的模型标识。", "Send a message as usual. SaysWho compares any model labels available for each new turn."],
+    label: ["仅有页面标签", "Page label only", "页面标签无法说明这条回复的实际路由。发送新消息时会自动检测。", "A page label alone cannot establish routing. Live checks start with your next message."],
+    running: ["正在观察", "Observing", "正在接收本轮信息，结束后再核对。", "Receiving this turn. The comparison will settle when it finishes."],
+    handoff: ["正在等待后续信号", "Waiting for handoff", "响应已移交其他通道。只接收能与本轮配对的更新。", "The stream changed channels. Only updates linked to this turn are accepted."],
+    same: ["模型标识一致", "Model IDs match", "本轮请求与回复中的路由标识一致。", "The requested and resolved model IDs match for this reply."],
+    different: ["模型标识不同", "Model IDs differ", "本轮路由标识和请求不同，可以核对模型选择。", "The resolved ID differs from the request. Check the model picker if needed."],
+    unknown: ["未见路由标识", "Route unavailable", "这次回复没有附带路由标识。重新打开对话时会再核对一次。", "This reply had no route ID. SaysWho checks again when you reopen the chat."],
+    noRequest: ["请求模型未知", "Request unavailable", "没有捕获请求模型，无法比较。下方仅展示可见字段。", "No requested ID was captured. Only the available response labels are shown."],
+    unconfirmed: ["路由未确认", "Route unconfirmed", "服务端标签与请求同名。重开对话时会检查保存的路由。", "The server label matches the request. Reopening the chat checks its saved route."],
+    conflict: ["字段互相矛盾", "Conflicting IDs", "这次回复出现了多个互相矛盾的标识。展开检测依据可以逐项核对。", "The IDs disagree. Open Evidence to compare the individual fields."],
+    mixed: ["字段存在差异", "Mixed signals", "明确路由与请求相同，另一个服务端字段不同。请展开查看。", "The resolved ID matches the request, but another server field differs. Inspect the fields below."],
+    serverDiff: ["服务端标签不同", "Server label differs", "仅观察到服务端标签变化，缺少明确路由字段，无法确认改派。", "The server label differs. Without a resolved ID, a reroute cannot be confirmed."],
+    variant: ["同系列变体", "Label variant", "两个标识仅有 Work 或快照日期后缀差异。", "Only the Work suffix or snapshot date differs."],
+    completed: ["回复模型", "Response model"],
+    created: ["起始模型", "Initial model"],
+    inputRoute: ["初始路由", "Initial route"],
+    recovered: ["历史路由", "Saved route"],
+    inputSame: ["初始路由一致", "Initial IDs match", "服务端为本次输入标记了同名模型。", "The server assigned the requested name to this input."],
+    inputDiff: ["初始路由不同", "Initial IDs differ", "服务端为本次输入标记了另一个模型。", "The server assigned a different model to this input."],
+    recoveredSame: ["历史路由一致", "Saved route matches", "重开对话时找到了本轮路由，和原请求相同。", "The saved route for this reply matches the live request."],
+    recoveredDiff: ["历史路由不同", "Saved route differs", "重开对话时找到了本轮路由，和原请求不同。", "The saved route for this reply differs from the live request."],
+    runtimeOnly: ["仅见运行环境", "Runtime only", "本轮只返回了运行环境，未提供模型标识。", "This turn identified its runtime but omitted the model ID."],
+    saved: ["历史记录", "Saved reply"],
+    savedDefault: ["记录默认值", "Saved default"],
+    savedDiff: ["历史标识不同", "Saved IDs differ", "已保存的路由与同一条回复的默认模型或标签不同。", "The saved route differs from the default or label on this reply."],
+    savedRoute: ["已保存路由", "Saved route", "这条历史回复保留了路由标识。", "The chat retained a route ID for this reply."],
+    savedLabel: ["已保存标签", "Saved label", "这条历史回复只保留了模型标签。", "This saved reply has a model label and no route ID."],
+    createdOnly: ["仅有起始标识", "Initial model only", "回复开始时提供了标识，结束时未返回模型。", "The stream named a model at the start only."],
+    labelDiff: ["回复标签不同", "Reply label differs", "回复标签与请求不同，未见最终路由。", "The reply label differs from the request. No final route was reported."],
+    auto: ["自动选择", "Automatic selection", "检测到自动模式或自动推理信号。这里只展示本轮可见字段。", "An automatic selection or reasoning signal was present. These labels are shown for reference."],
+    failed: ["请求未成功", "Request failed", "本轮请求失败，没有可核对的完整回复。", "The request failed. There is no completed reply to compare."],
+    cancelled: ["请求已中止", "Request cancelled", "本轮已中止，未作判断。", "This turn stopped early. No conclusion was drawn."],
+    timeout: ["观察超时", "Observation timed out", "十分钟内没有本轮进度。页面仍然可以正常使用。", "No matching update arrived for ten minutes. The page can continue normally."],
+    partial: ["信息不完整", "Incomplete evidence", "响应中断、格式未识别或部分事件过大。本轮不作结论。", "The stream was interrupted, unrecognized, or over a safety limit. No conclusion was drawn."],
+    header: ["响应头标识", "Model header"],
+    headerOnly: ["仅有响应头标识", "Header only", "只观察到同名的模型响应头，不能独立确认路由。", "A matching response header alone cannot verify the route."],
+    headerDiff: ["响应头标识不同", "Header ID differs", "模型响应头与请求不同，未见明确路由字段。", "The model header differs from the request. No resolved ID was visible."],
+    requested: ["请求模型", "Requested"],
+    resolved: ["路由标识", "Resolved"],
+    server: ["服务端标签", "Server label"],
+    answer: ["回复标签", "Reply label"],
+    none: ["路由标识", "Resolved"],
+    received: ["可见标识", "Visible ID"],
+    monitor: ["模型观察窗", "Model monitor"],
+    local: ["仅在本机处理", "On device only"],
+    close: ["收起", "Collapse"],
+    recent: ["最近记录", "Recent activity"],
+    history: ["本次对话", "This chat"],
+    clear: ["清空记录", "Clear history"],
+    empty: ["本页还没有新记录", "No new activity on this page"],
+    sources: ["检测依据", "Evidence"],
+    raw: ["原始字段", "Reported fields"],
+    copy: ["复制本轮报告", "Copy report"],
+    copied: ["报告已复制", "Report copied"],
+    copyFailed: ["无法复制，请在页面展开查看", "Copy unavailable. View the fields here."],
+    expand: ["查看模型报告", "Show model report"],
+    effort: ["请求推理级别", "Requested effort"],
+    detached: ["桌面小窗", "Float on desktop"],
+    pinFailed: ["浏览器暂不支持小窗", "Floating window unavailable"],
+    back: ["返回", "Back"],
+    latest: ["回到最新", "Latest"],
+    newest: ["最新", "Latest"],
+    settings: ["偏好设置", "Preferences"],
+    light: ["浅色", "Light"],
+    dark: ["深色", "Dark"],
+    system: ["自动", "Auto"],
+    language: ["语言", "Language"],
+    theme: ["外观", "Appearance"],
+    tab: ["当前页面", "This page"],
+    quiet: ["静默提醒", "Quiet alerts"],
+    quietInfo: ["只更新胶囊，不展开差异提示。", "Update the pill without expanding a change notice."],
+    show: ["显示页面胶囊", "Show on page"],
+    hide: ["隐藏页面胶囊", "Hide on page"],
+    open: ["打开 ChatGPT", "Open ChatGPT"],
+    website: ["请打开或刷新 ChatGPT 网页", "Open or reload ChatGPT"],
+    webInfo: ["只在 ChatGPT 网页运行。安装后请刷新已打开的标签页。", "Runs on the ChatGPT website. Reload existing tabs after installation."],
+    memory: ["仅保留此页面最近 36 轮，刷新或关闭后清空。", "Up to 36 turns on this page. Reloading or closing it clears history."],
+    warning: ["模型标识不同 · 点按查看", "Model IDs differ · View report"],
+    mini: ["精简显示", "Compact view"],
+    dock: ["靠左显示", "Dock on the left"],
+    reset: ["恢复默认位置", "Reset position"],
+    product: ["模型标识观察工具", "Model label monitor"],
+    privacy: ["SaysWho 不保存对话正文。", "SaysWho keeps no message text."],
+    tryAgain: ["查看本轮信息", "Inspect this turn"],
+    caught: ["已观察", "Observed"],
+    page: ["网页标签", "Page label"],
+    notify: ["系统通知", "Desktop notifications"],
+    notifyNote: ["仅当明确路由与请求不同时提醒。", "Only for a differing resolved ID."],
+    blocked: ["通知权限未开启", "Notifications are unavailable"],
+    ready: ["正在等待下一轮", "Ready for your next turn"],
+    noData: ["未提供", "Unavailable"],
+    processing: ["观察中", "Observing"],
+    demo: ["模拟数据", "Simulation"],
+    brand: ["SaysWho 模型观察窗", "SaysWho model monitor"],
+    multi: ["多个值", "Multiple IDs"],
+    pipTip: ["把报告置顶到其他窗口上方", "Keep this report over other windows"],
+    pipBack: ["返回原页面", "Return to page"],
+    details: ["查看详情", "Details"],
+    toastClose: ["关闭提醒", "Dismiss notice"],
+    lab: ["行为自测", "Behavior test"],
+    off: ["关闭", "Off"],
+    on: ["开启", "On"],
+    showBar: ["页面胶囊", "Page indicator"],
+    prev: ["上一轮", "Previous"],
+    next: ["下一轮", "Next"]
+  };
+  function translator(lang) {
+    const zh2 = lang === "zh" || lang !== "en" && /^zh/i.test(globalThis.navigator?.language || "en");
+    const t2 = (key, desc = false) => dict[key]?.[(zh2 ? 0 : 1) + (desc ? 2 : 0)] || key;
+    t2.lang = zh2 ? "zh-CN" : "en";
+    return t2;
+  }
+
+  // art/icon.svg
+  var icon_default = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><path d="M128 4C181 4 208 4 230 26S252 75 252 128 252 208 230 230 181 252 128 252 48 252 26 230 4 181 4 128 4 48 26 26 75 4 128 4Z" fill="#1d1d1f"/><g fill="#ffffff" color="#ffffff"><path transform="rotate(-42 128 128)" fill-rule="evenodd" d="M30 128a60 60 0 1 0 120 0 60 60 0 1 0-120 0z M106 128a60 60 0 1 0 120 0 60 60 0 1 0-120 0z"/></g></svg>\n';
+
+  // src/icons.js
+  var lines = {
+    clock: "M3 11a9 9 0 1 1 2.5 7.2 M3 5v6h5 M12 7v5l3 2",
+    close: "M6 6l12 12 M18 6 6 18",
+    pip: "M20 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3 M12 12h9v7h-9z M7 8l3 3",
+    details: "M9 6l6 6-6 6",
+    left: "M15 6l-6 6 6 6",
+    down: "M6 9l6 6 6-6",
+    back: "M19 12H5m6-6-6 6 6 6",
+    settings: "M4 7h8m4 0h4M4 17h4m4 0h8 M12 7a2 2 0 1 1 4 0 2 2 0 1 1-4 0 M8 17a2 2 0 1 1 4 0 2 2 0 1 1-4 0",
+    warn: "M4 6h4c6 0 5 12 11 12h1 m-4-4 4 4-4 4 M4 18h4c1.2 0 2.2-.7 3-2 m2.3-8c.8-1.4 1.7-2 3-2H20 m-4-4 4 4-4 4",
+    good: "M4.5 12l5 5 10-10",
+    caution: "M12 5v8m0 4v.5",
+    idle: "M12 16v-5m0-4v-.2 M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0",
+    live: "M3 12h4l3-7 4 14 3-7h4",
+    shield: "M12 3c3 2 6 2.5 8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6c2-.5 5-1 8-3 M9 12l2 2 4-4",
+    panel: "M8 7H6a2 2 0 0 0-2 2v10h12v-2 M8 5h12v10H8z",
+    evidence: "M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16",
+    copy: "M8 8h12v13H8z M4 16V4h12",
+    arrow: "M4 12h15m-6-6 6 6-6 6",
+    clear: "M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14m-8 4v6m4-6v6",
+    drag: "M9 5h.1m5.9 0h.1M9 12h.1m5.9 0h.1M9 19h.1m5.9 0h.1"
+  };
+  var ns = "http://www.w3.org/2000/svg";
+  function icon(name, size = 18, doc = document) {
+    const svg = doc.createElementNS(ns, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("fill", "none");
+    const path = doc.createElementNS(ns, "path");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    path.setAttribute("stroke-width", name === "drag" ? "3" : "1.8");
+    path.setAttribute("d", lines[name] || lines.idle);
+    svg.append(path);
+    return svg;
+  }
+  var paths = [...icon_default.matchAll(/<path ([^>]+)\/>/g)].map((match) => [...match[1].matchAll(/([a-z-]+)="([^"]+)"/g)].map(([, key, value]) => [key, value]));
+  function logo(doc = document) {
+    const mark = doc.createElement("span");
+    mark.className = "mark";
+    mark.setAttribute("aria-hidden", "true");
+    const svg = doc.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 256 256");
+    for (const attributes of paths) {
+      const path = doc.createElementNS(ns, "path");
+      path.setAttribute("fill", "#fff");
+      for (const [key, value] of attributes) path.setAttribute(key, value);
+      svg.append(path);
+    }
+    mark.append(svg);
+    return mark;
+  }
+
+  // src/ui.css
+  var ui_default = `:host{display:block}
+:host(#sayswho-route-indicator){all:initial!important;position:fixed!important;left:0!important;top:0!important;width:0!important;height:0!important;z-index:2147483646!important;pointer-events:none!important;isolation:isolate!important}
+.sayswho{
+  color-scheme:light;
+  --ink:#171a21;--dim:#606876;--faint:#687080;--quiet:#596678;--secondary:rgba(57,65,88,.055);
+  --paper:rgba(252,253,255,.91);--overlay:rgba(253,254,255,.93);--stroke:rgba(58,66,86,.115);
+  --line:rgba(56,68,90,.12);--highlight:#fff;--hover:rgba(47,56,78,.075);--blue:#0065cb;
+  --ambient:0 16px 52px -14px #23314c30,0 5px 16px -5px #1b253f15,0 0 0 1px #1e2d4916,inset 0 1px 1px #ffffffcf;
+  --soft:0 5px 25px -7px #18264532,0 2px 7px #19264409,0 0 0 1px #16204213,inset 0 1px 0 #ffffffcc;
+  --teal:#00765c;--orange:#ad4800;--amber:#875810;--sky:#0060c3;
+  --accent:var(--quiet);
+  font:400 13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  color:var(--ink);letter-spacing:normal;text-align:left;text-transform:none;word-spacing:normal;white-space:normal;-webkit-font-smoothing:antialiased;
+  pointer-events:auto;direction:ltr;scrollbar-color:var(--stroke) transparent;scrollbar-width:thin;
+}
+.sayswho[data-theme=dark]{
+  color-scheme:dark;--ink:#f5f6fc;--dim:#b0b5c0;--faint:#adb3be;--quiet:#b5c8e2;--secondary:rgba(220,225,255,.075);
+  --paper:rgba(31,33,40,.93);--overlay:rgba(38,40,46,.96);--stroke:#ffffff1e;--line:#ffffff21;
+  --highlight:#555963;--hover:#ffffff14;--blue:#76bcff;--teal:#5ce3bb;--orange:#ffac63;--amber:#ffd58b;--sky:#77c0ff;
+  --ambient:0 18px 46px #0305114d,0 4px 9px #03051133,0 0 0 1px #ffffff21,inset 0 1px 0 #ffffff1c;
+  --soft:0 6px 20px #03051130,0 0 0 1px #cbd3fc29,inset 0 1px 0 #ffffff1a;
+}
+@media(prefers-color-scheme:dark){.sayswho[data-theme=system]{
+  color-scheme:dark;--ink:#f5f6fc;--dim:#b0b5c0;--faint:#adb3be;--quiet:#b5c8e2;--secondary:rgba(220,225,255,.075);
+  --paper:rgba(31,33,40,.93);--overlay:rgba(38,40,46,.96);--stroke:#ffffff1e;--line:#ffffff21;
+  --highlight:#555963;--hover:#ffffff14;--blue:#76bcff;--teal:#5ce3bb;--orange:#ffac63;--amber:#ffd58b;--sky:#77c0ff;
+  --ambient:0 18px 46px #0305114d,0 4px 9px #03051133,0 0 0 1px #ffffff21,inset 0 1px 0 #ffffff1c;
+  --soft:0 6px 20px #03051130,0 0 0 1px #cbd3fc29,inset 0 1px 0 #ffffff1a;
+}}
+.sayswho [data-tone=good],.sayswho[data-tone=good]{--accent:var(--teal)}
+.sayswho [data-tone=warn],.sayswho[data-tone=warn]{--accent:var(--orange)}
+.sayswho [data-tone=caution],.sayswho[data-tone=caution]{--accent:var(--amber)}
+.sayswho [data-tone=live],.sayswho[data-tone=live]{--accent:var(--sky)}
+.sayswho [data-tone=idle],.sayswho[data-tone=idle]{--accent:var(--quiet)}
+.sayswho *{box-sizing:border-box}
+.sayswho svg{display:block;flex:none;pointer-events:none}
+.sayswho h1,.sayswho h2,.sayswho p,.sayswho dl,.sayswho dd,.sayswho dt{margin:0}
+.sayswho button{display:inline-flex;align-items:center;justify-content:center;gap:6px;appearance:none;-webkit-appearance:none;
+border:0;margin:0;padding:0;background:none;color:inherit;font:inherit;line-height:inherit;letter-spacing:inherit;text-align:inherit;
+cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background-color .15s,opacity .15s,transform .17s}
+.sayswho button:disabled{cursor:default;opacity:.32}
+.sayswho button:focus-visible,.sayswho a:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.sayswho button:not(:disabled):active{transform:scale(.976)}
+.sayswho .visually-hidden{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;pointer-events:none}
+.sayswho .grow{flex:1;min-width:0}
+.sayswho .full{width:100%}
+.sayswho .time{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--faint);letter-spacing:.18px}
+.sayswho .screen{position:relative}
+.sayswho.page{position:fixed;top:72px;right:auto;left:auto;z-index:2147483646}
+.sayswho .card,.sayswho .pill,.sayswho .notice{
+  -webkit-backdrop-filter:saturate(165%) blur(30px);backdrop-filter:saturate(165%) blur(30px);background:var(--paper);
+  box-shadow:var(--ambient);border-radius:24px;
+}
+.sayswho .card{isolation:isolate;width:min(362px,100vw - 16px);max-height:calc(100dvh - 18px);padding:0 13px;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;outline:0}
+.sayswho .bar{display:flex;align-items:center;gap:6px;padding:12px 1px 11px 4px;min-height:51px;user-select:none}
+.sayswho.page .bar{cursor:move;touch-action:none}
+.sayswho .mark{display:inline-flex;flex:none;width:26px;height:26px}
+.sayswho .mark svg{width:100%;height:100%}
+.sayswho h1{font-size:16px;font-weight:650;letter-spacing:-.42px;line-height:23px;margin-left:2px}
+.sayswho .tool{width:29px;height:29px;flex:none;border-radius:50%;color:var(--dim);line-height:1}
+.sayswho .tool[data-key=close],.sayswho .tool[data-key=toastClose]{background:var(--secondary)}
+.sayswho .tool:hover:not(:disabled),.sayswho .link:hover,.sayswho .evidence:hover,.sayswho .history-item:hover{background-color:var(--hover)}
+.sayswho .pill{display:flex;min-height:36px;padding:8px 12px 8px 14px;max-width:min(310px,100vw - 18px);gap:9px;
+  cursor:pointer;touch-action:none;border-radius:999px;font-size:12.5px;user-select:none;font-weight:560;line-height:1.5;
+  box-shadow:var(--soft);transition:transform .22s ease,box-shadow .25s;white-space:nowrap;color:var(--ink)}
+.sayswho .pill:hover{transform:translateY(-1px);box-shadow:var(--ambient)}
+.sayswho .pill .summary{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sayswho .dot{width:7px;height:7px;background:var(--accent);border-radius:50%;flex:none;box-shadow:0 0 0 3.5px color-mix(in srgb,var(--accent) 11%,transparent)}
+.sayswho [data-tone=warn].pill,.sayswho [data-tone=warn] .pill{color:var(--accent)}
+.sayswho .pill svg{color:var(--accent)}
+.sayswho .pill.tiny{height:37px;width:37px;min-width:37px;padding:0;position:relative}
+.sayswho .pill .mark{background:none;box-shadow:none;color:var(--ink)}
+.sayswho .pill .mark svg{color:var(--ink)}
+.sayswho .pill.tiny .dot{position:absolute;right:1px;top:0;box-shadow:0 0 0 2px var(--overlay)}
+.sayswho .report{padding:16px;border:1px solid color-mix(in srgb,var(--accent) 9%,transparent);border-radius:16px;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 3% 2%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 85%),color-mix(in srgb,var(--accent) 3.3%,transparent)}
+.sayswho .status-head{display:flex;align-items:center;gap:10px;min-width:0}
+.sayswho .status-text{flex:1;min-width:0}
+.sayswho .symbol{display:inline-grid;place-items:center;width:36px;height:36px;flex:none;color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:50%}
+.sayswho h2{font-size:17px;font-weight:640;line-height:1.33;letter-spacing:-.35px}
+.sayswho .subtle{display:block;margin-top:2px;line-height:15px;font-size:11.5px;letter-spacing:.12px}
+.sayswho .pager{display:flex;align-items:center;gap:1px;margin-right:-5px}
+.sayswho .pager .tool{width:26px;height:26px}
+.sayswho .route{position:relative;display:grid;gap:9px;margin:15px 0 11px;padding:13px 0 2px 17px;border-top:1px solid var(--line)}
+.sayswho .route-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:23px}
+.sayswho .route-key{font-size:12.5px;white-space:nowrap;color:var(--dim)}
+.sayswho .route-value{font-size:14.5px;font-weight:610;text-align:right;line-height:1.4;letter-spacing:-.15px;overflow-wrap:anywhere}
+.sayswho .route-row{position:relative}
+.sayswho .route-row:before{content:'';position:absolute;left:-17px;top:calc(50% - 3.5px);border:1.5px solid var(--dim);height:4px;width:4px;border-radius:50%}
+.sayswho .route-row:not(:last-child):after{content:'';position:absolute;left:-14px;top:calc(50% + 4px);height:calc(100% + 1px);border-left:1px solid color-mix(in srgb,var(--dim) 34%,transparent)}
+.sayswho .route-row:nth-child(2):before{background:var(--accent);border-color:var(--accent)}
+.sayswho .claim .route-value{font-weight:510;color:var(--dim);font-size:13px}
+.sayswho .claim[data-tone=caution] .route-value,.sayswho .claim[data-tone=caution] .route-key{color:var(--accent)}
+.sayswho .follow-up{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:5px}
+.sayswho .follow-up .text-link{padding:0}
+.sayswho .counts{display:flex;flex-wrap:wrap;gap:5px 12px;justify-content:space-between;background:var(--secondary);border-radius:15px;padding:12px;margin:1px 0 8px}
+.sayswho .metric{display:grid;gap:2px}
+.sayswho .metric strong{font-size:16px;font-weight:620;font-variant-numeric:tabular-nums}
+.sayswho .metric .small{font-size:11px}
+.sayswho .accent{color:var(--accent)}
+.sayswho .explain,.sayswho .small{color:var(--dim);font-size:12px;line-height:1.6;letter-spacing:.01px;font-weight:400}
+.sayswho .explain{margin-top:12px;text-wrap:pretty}
+.sayswho .row{display:flex;align-items:center;gap:9px;padding:11px 7px;justify-content:space-between;font-size:13px;text-align:left;min-height:43px}
+.sayswho .inspector{margin:4px 0}
+.sayswho .evidence{border-radius:10px;color:var(--ink);font-weight:540}
+.sayswho .evidence svg,.sayswho .transport{color:var(--dim)}
+.sayswho .transport{font-weight:500;font-size:11px;letter-spacing:.5px}
+.sayswho .fields{padding:3px 10px 10px}
+.sayswho dt{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:11px;color:var(--dim);overflow-wrap:anywhere}
+.sayswho dd{font:550 12.5px/1.6 ui-monospace,"SFMono-Regular",Consolas,monospace;overflow-wrap:anywhere}
+.sayswho .absent{font-size:12px;font-weight:400;color:var(--faint)}
+.sayswho dd+dt{margin-top:9px}
+.sayswho .copy,.sayswho .primary,.sayswho .clear{padding:9px 13px;border-radius:11px;background:var(--secondary);font-weight:560;color:var(--blue);margin-bottom:8px}
+.sayswho .primary{background:#0069d5;color:#fff;margin:8px 0}
+.sayswho .clear{color:var(--dim);width:100%}
+.sayswho .copy:hover,.sayswho .clear:hover{background:var(--hover)}
+.sayswho .link,.sayswho .text-link{font-size:12.5px;font-weight:540;border-radius:8px;gap:5px;min-height:29px;padding:0 5px;color:var(--blue)}
+.sayswho .foot,.sayswho .local{display:flex;align-items:center;gap:5px}
+.sayswho .foot{padding:7px 3px 9px 6px;justify-content:space-between;border-top:1px solid var(--line);margin-top:2px}
+.sayswho .local{color:var(--dim);font-size:11.5px}
+.sayswho .num,.sayswho .demo-tag{background:var(--secondary);color:var(--dim);font-size:11px;border-radius:10px;min-width:18px;text-align:center;padding:1px 5px}
+.sayswho .demo-tag{padding:2px 7px;font-size:10.5px;letter-spacing:.1px}
+.sayswho .options,.sayswho .popup-settings{border-top:1px solid var(--line)}
+.sayswho .control-name{display:block;font-weight:500}
+.sayswho .toggle .small{margin-top:2px}
+.sayswho .options .row+.row,.sayswho .popup-settings .row+.row,.sayswho .history-item+.history-item{border-top:1px solid var(--line)}
+.sayswho .seg{display:flex;gap:2px;background:var(--secondary);padding:3px;border-radius:10px}
+.sayswho .choice{padding:4px 9px;min-width:43px;color:var(--dim);font-size:12px;border-radius:7px}
+.sayswho .choice[aria-pressed=true]{background:var(--highlight);color:var(--ink);box-shadow:0 1px 5px #1113}
+.sayswho .switch{flex:none;display:flex;align-items:center;width:35px;height:21px;background:var(--line);border-radius:21px;transition:background-color .18s}
+.sayswho .knob{width:17px;height:17px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003;transform:translateX(2px);transition:transform .2s}
+.sayswho [aria-checked=true] .switch{background:#19ad67}
+.sayswho [aria-checked=true] .knob{transform:translateX(16px)}
+.sayswho .pad{padding:10px 7px 15px}
+.sayswho .list{max-height:min(386px,56dvh);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 2px}
+.sayswho .history-item{border-radius:8px;gap:9px}
+.sayswho .history-name{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:580;line-height:20px;font-size:12.5px}
+.sayswho .history-item .small{color:var(--accent);font-size:11.5px}
+.sayswho .history-item .time{font-size:11px}
+.sayswho .empty{padding:24px 8px;text-align:center;color:var(--dim)}
+.sayswho .notice{position:absolute;top:calc(100% + 10px);right:0;display:flex;align-items:center;padding:6px 10px 6px 6px;
+  width:max-content;max-width:min(352px,100vw - 20px);border-radius:18px;--accent:var(--orange)}
+.sayswho[data-side=left] .notice{left:0;right:auto}
+.sayswho .notice-button{padding:6px;gap:10px;text-align:left}
+.sayswho .notice .symbol{width:32px;height:32px}
+.sayswho .notice p{margin:1px 7px 0 0;font-size:12px;color:var(--dim);overflow-wrap:anywhere}
+.sayswho .notice strong{font-size:13px;font-weight:600}
+.sayswho .snack{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;font-size:12px;color:var(--overlay);
+  background:var(--ink);border-radius:50px;padding:8px 15px;box-shadow:var(--soft)}
+.sayswho.popup .card,.sayswho.float .card{width:100%;border-radius:0;box-shadow:none;max-height:100dvh;min-height:100dvh;backdrop-filter:none;background:var(--overlay)}
+.sayswho.popup .card{min-height:0;max-height:584px;padding-bottom:7px}
+.sayswho .onboard{padding:8px 5px}
+.sayswho .onboard h2{font-size:16px}
+.sayswho .onboard p{margin:7px 0}
+.sayswho .popup-links{display:flex;gap:5px;align-items:center;justify-content:space-between;padding:6px 1px}
+.sayswho .popup-links button{font-size:12px;letter-spacing:-.04px}
+@media(max-width:360px){.sayswho .route-value{font-size:13px}.sayswho .bar{gap:3px}.sayswho .choice{padding:4px 6px;min-width:35px}.sayswho .report{padding:12px}}
+@media(prefers-reduced-motion:no-preference){
+  .sayswho.page .card,.sayswho .notice{animation:sayswho-see .23s cubic-bezier(.2,.76,.2,1) both;transform-origin:92% 0}
+  .sayswho[data-side=left] .card{transform-origin:8% 0}
+  .sayswho .pill[data-busy=true] .dot{animation:sayswho-pulse 1.8s ease-in-out infinite}
+  @keyframes sayswho-see{from{opacity:.65;transform:scale(.97) translateY(-2px)}to{opacity:1;transform:none}}
+  @keyframes sayswho-pulse{0%,100%{opacity:.6;transform:scale(.9)}50%{opacity:1;transform:scale(1.12)}}
+}
+@media(prefers-reduced-motion:reduce){.sayswho *{transition:none!important;animation:none!important}}
+@media print{.sayswho.page{display:none}}
+`;
+
+  // src/ui.js
+  var defaults = { lang: "system", theme: "system", left: false, quiet: false, show: true, compact: false, notify: false, ask: false };
+  function preferences(p) {
+    const out = { ...defaults };
+    for (const k of Object.keys(defaults)) if (typeof defaults[k] === "boolean" && typeof p?.[k] === "boolean") out[k] = p[k];
+    if (["zh", "en", "system"].includes(p?.lang)) out.lang = p.lang;
+    if (["light", "dark", "system"].includes(p?.theme)) out.theme = p.theme;
+    return out;
+  }
+  var stamp = (date) => new Date(date).toTimeString().slice(0, 8);
+  function elementFactory(doc) {
+    function el2(tag, cls, ...children) {
+      const n = doc.createElement(tag);
+      if (cls) n.className = cls;
+      for (const child of children) if (child != null && child !== false) n.append(child);
+      return n;
+    }
+    function button2(cls, label, act, ...children) {
+      const n = el2("button", cls, ...children);
+      n.type = "button";
+      n.setAttribute("aria-label", label);
+      n.title = label;
+      n.addEventListener("click", act);
+      return n;
+    }
+    return { el: el2, button: button2, span: (cls, ...children) => el2("span", cls, ...children), ico: (n, s) => icon(n, s, doc) };
+  }
+  function panel(root, api, mode = "page") {
+    const doc = root.ownerDocument, win = doc.defaultView;
+    const { el: el2, button: button2, span: span2, ico } = elementFactory(doc);
+    const sheet = el2("style");
+    sheet.textContent = ui_default;
+    const glass = el2("section", "sayswho " + mode);
+    const screen = el2("div", "screen"), live = el2("div", "visually-hidden");
+    live.setAttribute("role", "status");
+    live.setAttribute("aria-live", "polite");
+    glass.append(screen, live);
+    root.append(sheet, glass);
+    const floating = mode === "page", isPopup = mode === "popup";
+    let opened = !floating, view = "home", disclose = false, selected = "", notice = "", timer2, snack = "", feedbackTimer;
+    let activeChoice = "", drag = false, pos = null, placing = false;
+    let priorView = "", priorDetails = false, priorRow = "", priorPrefs;
+    let t2 = translator("system"), prefs2;
+    function action(name, label, fn) {
+      const n = button2("tool", t2(label), fn, ico(name, 17));
+      n.dataset.key = label;
+      return n;
+    }
+    function go(place2 = "home", key = "") {
+      view = place2;
+      selected = key;
+      disclose = false;
+      opened = true;
+      notice = "";
+      snack = "";
+      render();
+      const card2 = screen.querySelector(".card");
+      if (card2) card2.focus({ preventScroll: true });
+    }
+    function minimize(restoreFocus = true) {
+      opened = !floating;
+      view = "home";
+      selected = "";
+      notice = "";
+      disclose = false;
+      render();
+      if (restoreFocus) screen.querySelector(".pill")?.focus({ preventScroll: true });
+    }
+    function message(text) {
+      win.clearTimeout(feedbackTimer);
+      snack = text;
+      live.textContent = text;
+      const tip = el2("div", "snack", snack);
+      screen.querySelector(".snack")?.remove();
+      screen.append(tip);
+      feedbackTimer = win.setTimeout(() => {
+        snack = "";
+        tip.remove();
+      }, 2100);
+    }
+    async function copy(r) {
+      try {
+        const text = JSON.stringify(receipt(r), null, 2);
+        await win.navigator.clipboard.writeText(text);
+        message(t2("copied"));
+      } catch {
+        message(t2("copyFailed"));
+      }
+    }
+    function sourcePair(row, s) {
+      const value = s.code === "conflict" ? t2("multi") : display(s.value);
+      const to = s.source === "label" ? "answer" : s.source;
+      const saved = row.mode === "saved";
+      const firstLabel = saved ? row.savedDefault ? "savedDefault" : row.resolved.length ? "answer" : "requested" : "requested";
+      const firstValue = saved ? row.savedDefault || (row.resolved.length ? row.label : "") : row.requested;
+      const left = span2("route-key", t2(firstLabel)), right = span2("route-key", t2(to));
+      const first = el2("strong", "route-value", display(firstValue));
+      first.title = firstValue || t2("noData");
+      const second = el2("strong", "route-value accent", value);
+      second.title = s.value || t2("noData");
+      const extra = row.phase === "complete" && s.source !== "reported" && (row.reported || row.ask === "auto" || row.ask === "manual");
+      const mismatch = extra && row.reported && !["conflict", "partial", "task"].includes(s.code) && ["resolved", "completed", "recovered"].includes(s.source) && base(row.reported) !== base(s.value);
+      const claim = extra ? el2(
+        "div",
+        "route-row claim",
+        span2("route-key", t2(mismatch ? "claimDiff" : "reported")),
+        el2("strong", "route-value", row.reported ? display(row.reported) : t2("notReported"))
+      ) : null;
+      if (mismatch) claim.dataset.tone = "caution";
+      return el2(
+        "div",
+        "route",
+        !saved || firstValue ? el2("div", "route-row", left, first) : null,
+        el2("div", "route-row", right, second),
+        claim
+      );
+    }
+    function fields(row) {
+      const data = [
+        ["model", row.requested],
+        ["resolved_model_slug", row.resolved.join(" / ")],
+        ["server_ste_metadata.model_slug", row.server.join(" / ")],
+        ["assistant.metadata.model_slug", row.label],
+        ["data-message-model-slug", row.pageLabel],
+        ["response.completed.model", row.completed?.join(" / ")],
+        ["response.created.model", row.created],
+        ["default_model_slug", row.savedDefault],
+        ["requested_model_slug", row.serverRequest],
+        ["user.metadata.resolved_model_slug", row.inputRoutes?.join(" / ")],
+        ["saved.metadata.resolved_model_slug", row.recovered],
+        ["runtime", row.runtime],
+        ["self_report", row.reported],
+        ["model_question", row.ask],
+        ["openai-model · x-openai-model", row.header.join(" / ")],
+        ["thinking_effort", row.effort],
+        ["did_auto_switch_to_reasoning", row.automatic ? "true" : ""],
+        ["multi_stage_hint", row.task ? "true" : ""]
+      ];
+      if (row.phase === "label") data.splice(0, data.length, ["data-message-model-slug", row.label]);
+      const table = el2("dl", "fields");
+      for (const [i, [key, v]] of data.entries()) {
+        if (!v && (i > 3 || row.mode === "saved")) continue;
+        table.append(el2("dt", "", key), el2("dd", v ? "" : "absent", v || t2("noData")));
+      }
+      const trigger = button2("row full evidence", t2("sources"), () => {
+        disclose = !disclose;
+        render();
+        if (disclose) screen.querySelector(".evidence")?.scrollIntoView({ block: "nearest" });
+      }, ico("evidence", 16), span2("grow", t2("sources")), span2("transport", ["page", "saved"].includes(row.mode) ? t2(row.mode) : row.mode.toUpperCase()), ico(disclose ? "down" : "details", 14));
+      trigger.dataset.key = "evidence";
+      trigger.setAttribute("aria-expanded", String(disclose));
+      return el2(
+        "div",
+        "inspector",
+        trigger,
+        disclose ? table : null,
+        disclose ? button2("copy full", t2("copy"), () => copy(row), ico("copy", 15), t2("copy")) : null
+      );
+    }
+    function report(row) {
+      const s = result(row);
+      const head = el2(
+        "div",
+        "status-head",
+        span2("symbol", ico(s.tone, 21)),
+        el2("div", "status-text", el2("h2", "", t2(s.code)), row && row.phase !== "label" ? span2("subtle time", stamp(row.at), row.effort ? " · " + row.effort : "") : null)
+      );
+      const body = el2("div", "report", head, row ? sourcePair(row, s) : null, el2("p", "explain", t2(s.code, true)));
+      body.dataset.tone = s.tone;
+      if (!api.demo && !isPopup && ["selfOnly", "selfDiff", "unconfirmed", "unknown", "savedLabel", "runtimeOnly", "labelDiff", "serverDiff", "headerOnly", "headerDiff", "label", "createdOnly"].includes(s.code)) {
+        const links = el2("div", "follow-up");
+        if (!prefs2.ask && !row.reported)
+          links.append(button2("text-link ask-prefs", t2("ask"), () => {
+            go("settings");
+            screen.querySelector('[data-key="ask"]')?.focus();
+          }, t2("ask"), ico("details", 14)));
+        if (api.lab) links.append(button2("text-link check-lab", t2("lab"), (e) => {
+          if (e.isTrusted) api.lab();
+        }, t2("lab"), ico("arrow", 14)));
+        if (links.childElementCount) body.append(links);
+      }
+      if (row && row.phase !== "label" && row.mode !== "page" && api.rows().length > 1 && !isPopup) {
+        const rows2 = api.rows(), idx = rows2.findIndex((r) => r.key === row.key);
+        const prev = action("left", "prev", () => go("home", rows2[idx + 1]?.key));
+        const next = action("details", "next", () => go("home", idx === 1 ? "" : rows2[idx - 1]?.key));
+        prev.disabled = idx < 0 || idx === rows2.length - 1;
+        next.disabled = idx <= 0;
+        head.append(el2("div", "pager", prev, next));
+      }
+      return el2("div", "report-content", body, row ? fields(row) : null);
+    }
+    function toggle(k, label, onChange, sub = "") {
+      const b = button2(
+        "row full toggle",
+        t2(label),
+        onChange || ((e) => {
+          if (k !== "ask" || e.isTrusted) api.set({ [k]: !prefs2[k] });
+        }),
+        el2("div", "grow", span2("control-name", t2(label)), sub ? el2("p", "small", t2(sub)) : null),
+        span2("switch", span2("knob"))
+      );
+      b.dataset.key = k;
+      b.setAttribute("role", "switch");
+      b.setAttribute("aria-checked", String(!!prefs2[k]));
+      return b;
+    }
+    function choices(k, label, items) {
+      const group = el2("div", "seg");
+      for (const item of items) {
+        const name = item === "en" ? "English" : item === "zh" ? "中文" : t2(item);
+        const n = button2("choice", name, () => api.set({ [k]: item }), name);
+        n.setAttribute("aria-pressed", String(prefs2[k] === item));
+        n.dataset.key = k + item;
+        group.append(n);
+      }
+      return el2("div", "row", span2("grow", t2(label)), group);
+    }
+    function settings() {
+      return el2(
+        "div",
+        "options",
+        choices("theme", "theme", ["system", "light", "dark"]),
+        choices("lang", "language", ["system", "zh", "en"]),
+        !api.demo ? toggle("ask", "ask", null, "askInfo") : null,
+        floating ? toggle("compact", "mini") : null,
+        floating ? toggle("left", "dock", () => {
+          pos = null;
+          api.set({ left: !prefs2.left });
+        }) : null,
+        floating ? toggle("quiet", "quiet", null, "quietInfo") : null,
+        pos ? button2("text-link", t2("reset"), () => {
+          pos = null;
+          render();
+        }, t2("reset")) : null,
+        el2("p", "small pad", t2("privacy") + " " + t2("memory"))
+      );
+    }
+    function history() {
+      const rows2 = api.rows();
+      const list = el2("div", "list");
+      if (!rows2.length) list.append(el2("p", "empty", t2("empty")));
+      for (const [i, row] of rows2.entries()) {
+        const s = result(row);
+        const initial = row.mode === "saved" ? row.savedDefault || (row.resolved.length ? row.label : "") : row.requested;
+        const name = (initial ? display(initial) + " → " : "") + display(s.value);
+        const item = button2(
+          "row full history-item",
+          name + " " + t2(s.code),
+          () => go("home", i ? row.key : ""),
+          span2("dot"),
+          el2("div", "grow", span2("history-name", name), span2("small", t2(s.code))),
+          span2("time", stamp(row.at)),
+          ico("details", 14)
+        );
+        item.dataset.tone = s.tone;
+        item.dataset.key = row.key;
+        list.append(item);
+      }
+      const { routed, total, agree, paired, changed } = overview(rows2);
+      const metric = (key, value) => el2("div", "metric", span2("small", t2(key)), el2("strong", "", value));
+      const summary = el2(
+        "div",
+        "counts",
+        metric("finalCount", routed + " / " + total),
+        metric("changedCount", String(changed)),
+        paired ? metric("agreeCount", agree + " / " + paired) : null
+      );
+      return el2(
+        "div",
+        "history",
+        total ? summary : null,
+        list,
+        el2("p", "small pad", t2("memory")),
+        rows2.length ? button2("clear", t2("clear"), () => {
+          api.clear();
+          go();
+        }, ico("clear", 15), t2("clear")) : null
+      );
+    }
+    function card(row) {
+      const title = view === "history" ? "recent" : view === "settings" ? "settings" : "brand";
+      const header = el2(
+        "header",
+        "bar",
+        view === "home" && !selected ? logo(doc) : action("back", "back", () => go(selected ? "history" : "home")),
+        el2("h1", "grow", view === "home" ? selected ? t2("history") : "SaysWho" : t2(title)),
+        api.demo ? span2("demo-tag", t2("demo")) : null
+      );
+      if (view === "home") {
+        if (selected) header.append(button2("text-link", t2("latest"), () => go(), t2("latest")));
+        if (api.pip && !selected) header.append(action("pip", "detached", async () => {
+          try {
+            await api.pip();
+            minimize();
+          } catch {
+            message(t2("pinFailed"));
+          }
+        }));
+        if (!isPopup) header.append(action("settings", "settings", () => go("settings")));
+      }
+      if (floating) header.append(action("close", "close", minimize));
+      const content = view === "history" ? history() : view === "settings" ? settings() : api.available?.() === false ? null : report(row);
+      const outer = el2("div", "card", header, content);
+      outer.tabIndex = -1;
+      outer.setAttribute("aria-label", t2(title));
+      outer.setAttribute("role", "region");
+      if (view === "home" && isPopup && api.popupBody) outer.append(api.popupBody({ toggle, t: t2, message, go }));
+      if (view === "home" && !isPopup) {
+        const recent = button2("link", t2("recent"), () => go("history"), ico("clock", 15), t2("recent"), api.rows().length ? span2("num", String(api.rows().length)) : null);
+        recent.dataset.key = "recent";
+        outer.append(el2("footer", "foot", span2("local", ico("shield", 14), t2("local")), recent));
+      }
+      return outer;
+    }
+    function pill(row) {
+      const s = result(row);
+      const shortValue = display(s.value).replace(" · Work", "");
+      const showValue = ["label", "different", "liveDiff", "unconfirmed", "serverDiff", "headerDiff", "auto", "unknown", "savedDiff", "savedRoute", "savedLabel", "labelDiff", "createdOnly", "selfDiff", "selfOnly", "inputDiff", "inputSame", "recoveredSame", "recoveredDiff"].includes(s.code) && s.value;
+      const brief = s.code === "same" ? display(s.value) : s.code === "running" ? row?.requested ? display(row.requested) : t2("processing") : s.code === "waiting" ? "SaysWho" : showValue ? t2(s.code) + " · " + shortValue : t2(s.code);
+      const mini = prefs2.compact && s.code !== "different";
+      const info = t2("expand") + " · " + t2(s.code);
+      const b = button2(
+        "pill" + (mini ? " tiny" : ""),
+        info,
+        () => go(),
+        mini ? logo(doc) : span2("dot"),
+        mini ? span2("dot") : span2("summary", brief),
+        !mini && s.code === "same" ? ico("good", 14) : !mini && s.tone === "warn" ? ico("warn", 16) : !mini ? ico("down", 13) : null
+      );
+      b.dataset.tone = s.tone;
+      b.dataset.key = "pill";
+      b.setAttribute("aria-expanded", "false");
+      if (["running", "handoff"].includes(row?.phase)) b.dataset.busy = "true";
+      return b;
+    }
+    const motion = win.matchMedia("(prefers-reduced-motion: no-preference)");
+    function reveal(node, offset = "translateY(5px)") {
+      if (motion.matches && node?.animate) node.animate(
+        [{ opacity: 0.42, transform: offset }, { opacity: 1, transform: "none" }],
+        { duration: 210, easing: "cubic-bezier(.22,.76,.24,1)" }
+      );
+    }
+    function render() {
+      prefs2 = preferences(api.prefs());
+      t2 = translator(prefs2.lang);
+      glass.lang = t2.lang;
+      glass.dataset.theme = prefs2.theme;
+      glass.dataset.side = prefs2.left ? "left" : "right";
+      if (prefs2.theme === "system" && api.theme?.()) glass.dataset.theme = api.theme();
+      const focus = root.activeElement?.dataset?.key;
+      const oldScroll = screen.querySelector(".card")?.scrollTop || 0;
+      const wasOpen = !!screen.querySelector(".card");
+      const row = api.rows().find((r) => r.key === selected) || api.current();
+      const shown = opened && row && row.key === selected;
+      if (selected && !shown) selected = "";
+      const current = result(row);
+      glass.dataset.tone = current.tone;
+      const statusChange = current.code !== activeChoice;
+      if (statusChange) {
+        activeChoice = current.code;
+        live.textContent = t2(current.code);
+      }
+      if (floating && !prefs2.show) {
+        screen.replaceChildren();
+        return;
+      }
+      screen.replaceChildren(opened ? card(row) : pill(row));
+      if (notice && !opened && !prefs2.quiet && row?.key === notice && current.alert) {
+        const alert = el2(
+          "div",
+          "notice",
+          button2(
+            "notice-button",
+            t2("warning"),
+            () => go(),
+            span2("symbol", ico("warn", 19)),
+            el2("div", "grow", el2("strong", "", t2("different")), el2("p", "", display(row.requested) + " → " + display(current.value)))
+          ),
+          action("close", "toastClose", () => {
+            notice = "";
+            render();
+          })
+        );
+        screen.append(alert);
+      }
+      if (snack) screen.append(el2("div", "snack", snack));
+      const item = screen.querySelector(".card");
+      const navigation = priorView !== view || priorRow !== selected;
+      if (item) {
+        if (!navigation) item.scrollTop = oldScroll;
+        if (wasOpen) {
+          item.style.animation = "none";
+          if (navigation) reveal(item.children[1], view === "home" ? "translateX(-7px)" : "translateX(9px)");
+          else if (disclose && !priorDetails) reveal(item.querySelector(".fields"));
+          else if (statusChange) reveal(item.querySelector(".status-head"));
+        }
+        if (priorPrefs && motion.matches) for (const control of item.querySelectorAll(".toggle[data-key]")) {
+          const key = control.dataset.key;
+          if (priorPrefs[key] !== prefs2[key]) control.querySelector(".knob")?.animate?.(
+            [{ transform: "translateX(" + (prefs2[key] ? 2 : 16) + "px)" }, { transform: "translateX(" + (prefs2[key] ? 16 : 2) + "px)" }],
+            { duration: 190, easing: "cubic-bezier(.22,.8,.28,1)" }
+          );
+        }
+      } else if (wasOpen || statusChange) reveal(screen.querySelector(".summary"), "translateY(2px)");
+      priorView = view;
+      priorDetails = disclose;
+      priorRow = selected;
+      priorPrefs = prefs2;
+      if (focus) [...screen.querySelectorAll("[data-key]")].find((n) => n.dataset.key === focus)?.focus({ preventScroll: true });
+      place();
+    }
+    function place() {
+      if (!floating || placing) return;
+      placing = true;
+      win.requestAnimationFrame(() => {
+        const l = win.innerWidth, h = win.innerHeight, w = screen.offsetWidth, b = screen.offsetHeight;
+        const x = pos ? pos[0] : prefs2.left ? 18 : l - w - 18;
+        const y = pos ? pos[1] : 72;
+        glass.style.left = Math.max(8, Math.min(x, l - w - 8)) + "px";
+        glass.style.top = Math.max(8, Math.min(y, h - b - 8)) + "px";
+        const tip = screen.querySelector(".notice");
+        if (tip) {
+          const current = glass.getBoundingClientRect();
+          const left = Math.max(8, Math.min(current.right - tip.offsetWidth, l - tip.offsetWidth - 8));
+          tip.style.left = left - current.left + "px";
+          tip.style.right = "auto";
+          if (current.bottom + tip.offsetHeight + 18 > h) {
+            tip.style.bottom = "calc(100% + 10px)";
+            tip.style.top = "auto";
+          } else {
+            tip.style.top = "calc(100% + 10px)";
+            tip.style.bottom = "auto";
+          }
+        }
+        glass.style.visibility = "visible";
+        placing = false;
+      });
+    }
+    if (floating) {
+      glass.style.visibility = "hidden";
+      let offset = null;
+      win.addEventListener("resize", place, { passive: true });
+      const observer = new ResizeObserver(place);
+      observer.observe(screen);
+      glass.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || !e.target.closest(".pill") && (!e.target.closest(".bar") || e.target.closest("button"))) return;
+        const rect = glass.getBoundingClientRect();
+        offset = [e.clientX, e.clientY, rect.left, rect.top, e.pointerId];
+        drag = false;
+      });
+      win.addEventListener("pointermove", (e) => {
+        if (!offset || e.pointerId !== offset[4]) return;
+        const dx = e.clientX - offset[0], dy = e.clientY - offset[1];
+        if (!drag && dx * dx + dy * dy < 36) return;
+        drag = true;
+        pos = [offset[2] + dx, offset[3] + dy];
+        place();
+      }, { passive: true });
+      const release = () => {
+        offset = null;
+        if (drag) win.setTimeout(() => {
+          drag = false;
+        }, 240);
+      };
+      win.addEventListener("pointerup", release);
+      win.addEventListener("pointercancel", release);
+      win.addEventListener("blur", release);
+      glass.addEventListener("click", (e) => {
+        if (drag) {
+          e.preventDefault();
+          e.stopPropagation();
+          drag = false;
+        }
+      }, true);
+      doc.addEventListener("pointerdown", (e) => {
+        if (opened && !e.composedPath().includes(root.host || glass) && !drag) {
+          opened = false;
+          notice = "";
+          selected = "";
+          view = "home";
+          disclose = false;
+          render();
+        }
+      }, true);
+    }
+    glass.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && view !== "home") {
+        e.stopPropagation();
+        go();
+      } else if (e.key === "Escape" && floating && opened) {
+        e.stopPropagation();
+        minimize();
+      }
+    });
+    function notify(key) {
+      win.clearTimeout(timer2);
+      if (!opened && !prefs2.quiet && floating) {
+        notice = key;
+        timer2 = win.setTimeout(() => {
+          notice = "";
+          render();
+        }, 9400);
+      }
+    }
+    render();
+    return { render, notify, open: () => go(), minimize, go, glass };
+  }
+
+  // src/declaration.js
+  var modelName = String.raw`(?:(?:chatgpt|gpt)[ -]?\d{1,2}(?:[.-]\d{1,2})?o?(?:[ -](?:astra|sol|terra|luna|pro|thinking|instant|codex|mini|nano|turbo)){0,2}(?:-wm)?|o[1-9]\d?(?:[ -](?:pro|mini))?|\d{1,2}\.\d{1,2}[ -](?:astra|sol|terra|luna))`;
+  var intro = String.raw`(?:(?:本[轮次条]|这[条次轮])?(?:回复|回答|响应|作答)?(?:由|使用的|使用|来自|生成)?(?:的)?模型(?:名|名称|型号|版本|号)?(?:为|是)?|(?:本[轮次条]|这[条次轮])?(?:回复|回答|响应)?(?:由|使用了?|是)|我(?:用的是|是|使用的是|使用的模型是)|(?:reply |response |answer |my )?model(?: name| id| used)?(?: is)?|(?:this (?:reply|response|answer) (?:was |is )?)?(?:generated|answered|written|provided) by|i(?: am|'m|’m| am using| am running on| used)|sayswho)`;
+  var declaration = new RegExp("^(?:" + intro + "[ ：:,，-]*)?(" + modelName + ")(?:[ ]*(?:生成|回复|作答|回答|提供|完成)(?:的)?)?[!！。.]?$", "i");
+  function identify(text, tagged = false) {
+    if (typeof text !== "string") return "";
+    const tail = text.slice(-480).trim();
+    if (!tail || /(?:^|\n)\s*(?:\x60{3}|~~~)[^\n]*$/u.test(tail)) return "";
+    const finalLine = tail.split(/\r?\n/).pop().trim();
+    if (!finalLine || finalLine.startsWith(">") || /不确定|无法|可能|或许|not sure|probably|likely|maybe/i.test(finalLine)) return "";
+    const line = tagged ? finalLine : finalLine.split(/(?:[。！？]|[.!?]\s+)\s*(?=\S)/).pop().trim();
+    const value = line.replace(/[*_\x60]/g, "").replace(/[‑–−‐]/g, "-").replace(/\s+/g, " ").trim();
+    const hit = value.match(declaration);
+    if (!hit) return "";
+    return hit[1].toLowerCase().replace(/^chatgpt/, "gpt").replace(/^gpt[ -]?/, "gpt-").replace(/^\d/, "gpt-$&").replaceAll(" ", "-");
+  }
+  function declarationAtEnd(text, mode) {
+    if (!["auto", "manual"].includes(mode) || typeof text !== "string") return "";
+    if (mode === "auto" && !/^(?:[*_\x60]{0,3})sayswho(?:[*_\x60]{0,3})\s*[:：]/i.test(text.trim().split("\n").pop().trim())) return "";
+    return identify(text, mode === "auto");
+  }
+
+  // src/stream.js
+  var MAX_EVENT = 384 * 1024;
+  var object = (v) => v && typeof v === "object" && !Array.isArray(v);
+  var anchors = (v) => ({ exchange: id(v?.turn_exchange_id), working: id(v?.working_turn_id) });
+  function eventReader(emit, bad) {
+    let line = "", data = [], event = "", total = 0, drop = false, afterCR = false;
+    function flush() {
+      if (data.length && !drop) emit(data.join("\n"), event);
+      data = [];
+      event = "";
+      total = 0;
+      drop = false;
+    }
+    function finishLine() {
+      const part = line;
+      line = "";
+      if (!part && !drop) {
+        flush();
+        return;
+      }
+      if (drop || part.startsWith(":")) return;
+      const split = part.indexOf(":");
+      const key = split < 0 ? part : part.slice(0, split);
+      const value = split < 0 ? "" : part.slice(split + 1).replace(/^ /, "");
+      if (key === "data") data.push(value);
+      else if (key === "event") event = value.slice(0, 80);
+    }
+    function push(s) {
+      for (let i = 0; i < s.length; i++) {
+        const char = s[i];
+        if (afterCR && char === "\n") {
+          afterCR = false;
+          continue;
+        }
+        afterCR = char === "\r";
+        if (afterCR || char === "\n") {
+          if (drop) {
+            if (line === "") flush();
+            else line = "";
+          } else finishLine();
+        } else if (drop) {
+          line = "x";
+        } else if (++total > MAX_EVENT) {
+          bad();
+          drop = true;
+          data = [];
+          line = "x";
+        } else line += char;
+      }
+    }
+    return { push, end() {
+      if (line) finishLine();
+      flush();
+    } };
+  }
+  var terminals = ["message_stream_complete", "stream_complete", "conversation_complete"];
+  var transfers = ["stream_handoff", "subscribe_ws_topic", "resume_sse_endpoint"];
+  var allowed = /* @__PURE__ */ new Set([
+    "model_slug",
+    "resolved_model_slug",
+    "default_model_slug",
+    "requested_model_slug",
+    "turn_exchange_id",
+    "working_turn_id",
+    "request_id",
+    "conversation_id",
+    "harness",
+    "runtime_source",
+    "did_auto_switch_to_reasoning",
+    "parent_id"
+  ]);
+  function runtime(meta) {
+    if (meta?.runtime_source === "cca") return "cca";
+    if (meta?.harness === "Harmony" || meta?.harness === "Codex") return meta.harness;
+    return "";
+  }
+  function projectMeta(v) {
+    if (!object(v)) return {};
+    return {
+      model_slug: model(v.model_slug),
+      resolved_model_slug: model(v.resolved_model_slug),
+      default_model_slug: model(v.default_model_slug),
+      requested_model_slug: model(v.requested_model_slug),
+      turn_exchange_id: id(v.turn_exchange_id),
+      working_turn_id: id(v.working_turn_id),
+      harness: v.harness,
+      runtime_source: v.runtime_source,
+      request_id: id(v.request_id),
+      conversation_id: id(v.conversation_id),
+      parent_id: id(v.parent_id),
+      did_auto_switch_to_reasoning: v.did_auto_switch_to_reasoning === true
+    };
+  }
+  function signal(meta, kind, base2 = {}) {
+    const out = {
+      ...base2,
+      cid: id(meta?.conversation_id) || base2.cid,
+      request: id(meta?.request_id) || base2.request,
+      parent: id(meta?.parent_id) || base2.parent
+    };
+    if (kind === "user") return { ...base2, user: base2.message, message: "", inputRoute: model(meta?.resolved_model_slug) };
+    if (kind === "assistant" || kind === "server" || kind === "route") {
+      out.runtime = runtime(meta) || runtime(meta?.turn_analytics);
+      out.exchange = id(meta?.turn_exchange_id) || base2.exchange;
+      out.working = id(meta?.working_turn_id) || base2.working;
+      out.savedDefault = model(meta?.default_model_slug);
+      out.serverRequest = model(meta?.requested_model_slug);
+      out.resolved = model(meta?.resolved_model_slug);
+      out.automatic = meta?.did_auto_switch_to_reasoning === true;
+      if (kind === "server") out.server = model(meta?.model_slug);
+      if (kind === "assistant") out.label = model(meta?.model_slug);
+    }
+    return out;
+  }
+  function publicReply(m) {
+    return m?.author?.role === "assistant" && (!m.recipient || m.recipient === "all") && (!m.channel || m.channel === "final") && m.metadata?.is_visually_hidden_from_conversation !== true && (!m.content?.content_type || ["text", "multimodal_text"].includes(m.content.content_type));
+  }
+  function envelope(payload, emit, eventName = "", readTail = false) {
+    if (!object(payload)) return;
+    const type = typeof payload.type === "string" ? payload.type : eventName;
+    const base2 = { ...anchors(payload), cid: id(payload.conversation_id), request: id(payload.request_id) };
+    if (type === "turn_analytics") {
+      emit({ ...base2, runtime: runtime(payload.metadata) || runtime(payload.data) || runtime(payload) });
+      return;
+    }
+    if (type === "response.failed" || type === "response.incomplete" || type === "response.cancelled") {
+      emit({ ...base2, error: true });
+      return;
+    }
+    if (["response.created", "response.completed", "response.done"].includes(type)) {
+      const response = payload.response;
+      if (!object(response) || response.error || response.status && !["completed", "in_progress", "queued"].includes(response.status)) {
+        emit({ ...base2, issue: true });
+        return;
+      }
+      const field = type === "response.created" ? "created" : "completed";
+      if (field === "completed" && response.status && response.status !== "completed") {
+        emit({ ...base2, issue: true });
+        return;
+      }
+      if (readTail && field === "completed" && Array.isArray(response.output)) {
+        const last = response.output.slice(-24).reverse().find((v) => v?.type === "message" && v.role === "assistant" && (!v.status || v.status === "completed") && (!v.channel || v.channel === "final") && (!v.recipient || v.recipient === "all") && !v.metadata?.is_visually_hidden_from_conversation);
+        const part = Array.isArray(last?.content) ? last.content.at(-1) : null;
+        if (part?.type === "output_text" && typeof part.text === "string")
+          emit({ ...base2, message: id(last.id), tail: part.text.slice(-480), append: false });
+      }
+      emit({ ...base2, [field]: model(response.model), end: field === "completed" });
+      return;
+    }
+    if (transfers.includes(type)) {
+      const topic = id(payload.topic_id || payload.topic || payload.data?.topic_id);
+      emit({ ...base2, handoff: true, topic, resume: type === "resume_sse_endpoint" ? payload.endpoint || payload.url : void 0 });
+      if (Array.isArray(payload.options)) for (const item of payload.options.slice(0, 8)) {
+        if (item?.type === "subscribe_ws_topic") emit({ ...base2, handoff: true, topic: id(item.topic_id) });
+        if (item?.type === "resume_sse_endpoint") emit({ ...base2, handoff: true, resume: item.endpoint || item.url });
+      }
+      return;
+    }
+    if (terminals.includes(type) || !type && terminals.includes(payload.metadata?.type)) {
+      emit({ ...base2, end: true });
+      return;
+    }
+    if (type === "error" || payload.error) {
+      emit({ ...base2, error: true });
+      return;
+    }
+    if (type === "server_ste_metadata") {
+      emit(signal(payload.metadata || payload, "server", base2));
+      if (payload.metadata && payload.resolved_model_slug) emit(signal(payload, "route", base2));
+      return;
+    }
+    if (object(payload.server_ste_metadata)) {
+      const v = payload.server_ste_metadata;
+      emit(signal(v.metadata || v, "server", base2));
+    }
+    if (payload.resolved_model_slug && !payload.author && !payload.content && (!type || ["delta", "model", "metadata", "message", "model_resolved", "response"].includes(type)))
+      emit(signal(payload, "route", base2));
+    if (payload.metadata?.resolved_model_slug && !payload.author && !payload.content && (!type || ["delta", "model", "metadata", "message", "model_resolved", "response"].includes(type)))
+      emit(signal(payload.metadata, "route", base2));
+    const msgs = Array.isArray(payload.messages) ? payload.messages.slice(-24) : [payload.message ?? (payload.author ? payload : void 0)];
+    for (const m of msgs) {
+      if (!object(m)) continue;
+      const role = m.author?.role;
+      if (role === "user") emit({
+        ...base2,
+        user: id(m.id),
+        cid: base2.cid || id(m.metadata?.conversation_id),
+        inputRoute: model(m.metadata?.resolved_model_slug)
+      });
+      if (!publicReply(m)) continue;
+      const hints = { ...base2, message: id(m.id), parent: id(m.parent_id) };
+      emit(signal(m.metadata, "assistant", hints));
+      if (readTail && Array.isArray(m.content?.parts)) {
+        const text = m.content.parts.at(-1);
+        if (typeof text === "string") emit({ ...hints, tail: text.slice(-480), append: false });
+      }
+      if (object(m.metadata?.server_ste_metadata)) {
+        const server = m.metadata.server_ste_metadata;
+        emit(signal(server.metadata || server, "server", hints));
+      }
+    }
+    if (base2.cid || base2.request || base2.exchange || base2.working) emit(base2);
+  }
+  function decoder(emit, onIssue = () => {
+  }, readTail = () => false) {
+    const channels = /* @__PURE__ */ new Map();
+    let channel = 0, encoded = true;
+    function issue() {
+      channels.clear();
+      onIssue();
+    }
+    function patch(op, state, prefix = "", depth = 0) {
+      if (!object(op) || depth > 5) {
+        issue();
+        return;
+      }
+      const relative = typeof op.p === "string" ? op.p : depth ? "" : state.path ?? "";
+      if (relative.length > 170 || relative && !relative.startsWith("/")) return;
+      const path = prefix + relative;
+      const action = op.o ?? (depth ? "add" : state.op ?? "add");
+      if (!depth) {
+        state.path = path;
+        state.op = action;
+      }
+      if (action === "patch") {
+        if (!Array.isArray(op.v) || op.v.length > 512) {
+          issue();
+          return;
+        }
+        for (const child of op.v) patch(child, state, path, depth + 1);
+        return;
+      }
+      const v = op.v;
+      if (!["append", "replace", "add", "remove", "truncate"].includes(action)) {
+        issue();
+        return;
+      }
+      const relevant = /^\/(?:message(?:\/(?:author(?:\/role)?|metadata(?:\/(?:model_slug|resolved_model_slug))?))?|metadata(?:\/(?:model_slug|resolved_model_slug))?|resolved_model_slug)$/.test(path);
+      if (action === "remove" || action === "truncate") {
+        if (!path || relevant) issue();
+        return;
+      }
+      if (path === "" || path === "/message") {
+        if (!object(v)) return;
+        const root = path ? { message: v } : v;
+        if (action !== "append" || root.message || root.type) {
+          state.role = publicReply(root.message) ? "assistant" : root.type === "server_ste_metadata" ? "server" : root.message?.author?.role === "user" ? "user" : "";
+          state.cid = id(root.conversation_id);
+          state.message = id(root.message?.id);
+          state.parent = id(root.message?.parent_id || root.message?.metadata?.parent_id);
+        }
+        envelope(root, emit, "", readTail());
+        return;
+      }
+      if (path === "/message/author" || path === "/message/author/role") {
+        const role = path.endsWith("/role") ? v : v?.role;
+        state.role = ["assistant", "user"].includes(role) ? role : "";
+        return;
+      }
+      if (path === "/message/id") {
+        state.message = id(v);
+        return;
+      }
+      if (path === "/message/parent_id") {
+        state.parent = id(v);
+        return;
+      }
+      if (path === "/conversation_id") {
+        state.cid = id(v);
+        return;
+      }
+      if (state.role === "assistant" && (path === "/message/recipient" && v !== "all" || path === "/message/channel" && v !== "final" || path === "/message/metadata/is_visually_hidden_from_conversation" && v === true || path === "/message/metadata" && v?.is_visually_hidden_from_conversation === true)) {
+        state.role = "";
+        return;
+      }
+      if (state.role === "assistant" && readTail() && /^\/message\/content\/parts\/\d+$/.test(path) && typeof v === "string") {
+        emit({ cid: state.cid, message: state.message, parent: state.parent, tail: v.slice(-480), append: action === "append" });
+        return;
+      }
+      if (path === "/resolved_model_slug" && ["assistant", "server"].includes(state.role)) {
+        emit({ cid: state.cid, resolved: model(v), message: state.message });
+        return;
+      }
+      const m = path.match(/^\/(message\/)?metadata(?:\/([a-z_]+))?$/);
+      if (!m || !state.role || (m[1] ? !["assistant", "user"].includes(state.role) : state.role !== "server")) return;
+      if (m[2] && !allowed.has(m[2])) return;
+      const meta = projectMeta(m[2] ? { [m[2]]: v } : v);
+      emit(signal(meta, state.role, { cid: state.cid, message: state.message, parent: state.parent }));
+    }
+    function read(v, event = "") {
+      if (Array.isArray(v)) {
+        if (v.length > 128) issue();
+        for (const x of v.slice(0, 128)) if (object(x)) read(x, event);
+        return;
+      }
+      if (!object(v)) return;
+      if ("v" in v && (event === "delta" || "p" in v || "o" in v || "c" in v)) {
+        if (!encoded) return;
+        if (Number.isInteger(v.c) && v.c >= 0 && v.c < 65536) channel = v.c;
+        else if (v.c !== void 0) {
+          issue();
+          return;
+        }
+        if (!channels.has(channel)) {
+          if (channels.size >= 64) channels.delete(channels.keys().next().value);
+          channels.set(channel, {});
+        }
+        patch(v, channels.get(channel));
+      } else envelope(v, emit, event, readTail());
+    }
+    function accept(text, event = "") {
+      if (text.length > MAX_EVENT) {
+        issue();
+        return;
+      }
+      if (text.trim() === "[DONE]") {
+        channels.clear();
+        emit({ done: true });
+        return;
+      }
+      if (!text.trim() || ["ping", "keepalive"].includes(event)) return;
+      let v;
+      try {
+        v = JSON.parse(text);
+      } catch {
+        issue();
+        return;
+      }
+      if (event === "delta_encoding") {
+        channels.clear();
+        channel = 0;
+        encoded = v === "v1";
+        if (!encoded) issue();
+        return;
+      }
+      read(v, event);
+    }
+    return { accept, read, issue };
+  }
+  function socketItems(text) {
+    if (typeof text !== "string" || text.length > MAX_EVENT * 2 || !text.includes("encoded_item")) return [];
+    let raw;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return [];
+    }
+    const list = Array.isArray(raw) ? raw.slice(0, 80) : [raw];
+    const out = [];
+    for (const env of list) {
+      const outer = env?.payload, inner = outer?.payload;
+      let encoded = inner?.encoded_item ?? outer?.encoded_item ?? env?.encoded_item;
+      if (object(encoded)) encoded = JSON.stringify(encoded);
+      const topic = id(env?.topic_id || outer?.topic_id || inner?.topic_id);
+      if (typeof encoded === "string" && encoded.length <= MAX_EVENT)
+        out.push({
+          topic,
+          text: encoded,
+          cid: id(env?.conversation_id || outer?.conversation_id || inner?.conversation_id),
+          exchange: id(env?.turn_exchange_id || outer?.turn_exchange_id || inner?.turn_exchange_id),
+          working: id(env?.working_turn_id || outer?.working_turn_id || inner?.working_turn_id)
+        });
+    }
+    return out;
+  }
+
+  // src/watch.js
+  var readsTail = (t2) => t2.data.ask === "auto" || t2.data.ask === "manual";
+  var chatFromPath = (path) => id(path.match(/(?:^|\/)c\/([a-zA-Z0-9_-]+)(?:[/?#]|$)/)?.[1]);
+  var idleLimit = 10 * 60 * 1e3;
+  var maxBytes = 3 * 1024 * 1024;
+  function noteAdding(values, value) {
+    if (!value || values.length >= 5 || values.includes(value)) return false;
+    values.push(value);
+    return true;
+  }
+  function captureBook(output, clock = Date.now, origin = "") {
+    const active2 = /* @__PURE__ */ new Map();
+    const seenTopics = /* @__PURE__ */ new Map();
+    function publish(t2) {
+      const record = clean(t2.data);
+      if (!record) return;
+      const value = JSON.stringify({ record, cid: t2.cid, message: t2.message });
+      if (value === t2.last) return;
+      t2.last = value;
+      output(value);
+    }
+    function finish(t2, phase = "complete") {
+      if (!active2.has(t2.data.key)) return;
+      t2.data.phase = phase;
+      if (phase === "complete" && readsTail(t2)) t2.data.reported = declarationAtEnd(t2.tail, t2.data.ask);
+      t2.tail = "";
+      active2.delete(t2.data.key);
+      t2.cancel?.();
+      t2.cancel = void 0;
+      publish(t2);
+      if (t2.topic) seenTopics.delete(t2.topic);
+      if (!active2.size) seenTopics.clear();
+    }
+    function start(data, path, key = crypto.randomUUID()) {
+      if (active2.size >= 16) finish(active2.values().next().value, "partial");
+      const at = clock();
+      const t2 = {
+        input: data.input,
+        cid: data.cid || chatFromPath(path),
+        request: data.request,
+        topic: "",
+        exchange: data.exchange,
+        working: data.working,
+        resume: "",
+        echo: data.echo,
+        message: "",
+        lastAt: at,
+        tail: "",
+        data: {
+          key,
+          at,
+          phase: "running",
+          mode: "http",
+          ask: data.ask,
+          task: data.task,
+          requested: data.requested,
+          effort: data.effort,
+          server: [],
+          header: [],
+          completed: [],
+          resolved: [],
+          inputRoutes: [],
+          label: ""
+        }
+      };
+      active2.set(key, t2);
+      publish(t2);
+      return t2;
+    }
+    function mergeRequest(t2, info) {
+      if (!active2.has(t2.data.key)) return;
+      t2.data.requested ||= info.requested;
+      t2.data.effort ||= info.effort;
+      t2.data.task ||= info.task;
+      t2.data.ask ||= info.ask;
+      t2.cid ||= info.cid;
+      t2.input ||= info.input;
+      t2.request ||= info.request;
+      t2.exchange ||= info.exchange;
+      t2.working ||= info.working;
+      t2.echo ||= info.echo;
+      if (t2.pending && !t2.echo && t2.pending.user === t2.input) noteAdding(t2.data.inputRoutes, t2.pending.route);
+      t2.pending = null;
+      publish(t2);
+    }
+    function apply(t2, event, transport) {
+      if (!active2.has(t2.data.key)) return;
+      if (event.cid && t2.cid && t2.cid !== event.cid) {
+        if (transport !== "ws") t2.data.incomplete = true;
+        return;
+      }
+      t2.lastAt = clock();
+      t2.cid ||= event.cid;
+      t2.request ||= event.request;
+      t2.exchange ||= event.exchange;
+      t2.working ||= event.working;
+      if (event.handoff) {
+        t2.data.phase = "handoff";
+        t2.topic ||= event.topic;
+        t2.handoff = true;
+        if (typeof event.resume === "string" && event.resume.length <= 2048 && origin) {
+          try {
+            const url = new URL(event.resume, origin);
+            if (url.origin === origin && /^\/backend-(api|anon)\//.test(url.pathname)) t2.resume = url.href;
+          } catch {
+          }
+        }
+      }
+      if (event.error) {
+        finish(t2, "failed");
+        return;
+      }
+      if (event.end) t2.final = true;
+      if (event.message && event.message !== t2.message) {
+        t2.message = event.message;
+        t2.tail = "";
+      }
+      if (typeof event.tail === "string") {
+        if (readsTail(t2)) t2.tail = event.append ? (t2.tail + event.tail).slice(-480) : event.tail.slice(-480);
+        return;
+      }
+      if (event.label) t2.data.label = event.label;
+      if (event.created) t2.data.created = event.created;
+      if (event.runtime) t2.data.runtime = event.runtime;
+      if (event.inputRoute && event.user && !t2.echo) {
+        if (event.user === t2.input) noteAdding(t2.data.inputRoutes, event.inputRoute);
+        else if (!t2.input && t2.inputReady) t2.pending = { user: event.user, route: event.inputRoute };
+      }
+      if (event.savedDefault) t2.data.savedDefault = event.savedDefault;
+      if (event.serverRequest) t2.data.serverRequest = event.serverRequest;
+      noteAdding(t2.data.completed, event.completed);
+      if (event.automatic) t2.data.automatic = true;
+      if (event.issue) t2.data.incomplete = true;
+      noteAdding(t2.data.header, event.header);
+      noteAdding(t2.data.server, event.server);
+      noteAdding(t2.data.resolved, event.resolved);
+      if (transport === "ws") {
+        t2.data.mode = "ws";
+        if (!event.handoff) t2.data.phase = "running";
+      } else if (t2.data.mode !== "ws") t2.data.mode = transport;
+      publish(t2);
+    }
+    function endHTTP(t2, err, continuation = false) {
+      if (!active2.has(t2.data.key)) return;
+      if (err) {
+        finish(t2, err);
+        return;
+      }
+      if (t2.handoff && !t2.final && !continuation) return;
+      finish(t2);
+    }
+    function resume(input, init2) {
+      if (!origin || !active2.size) return;
+      try {
+        const req = input instanceof Request;
+        const method = (init2?.method ?? (req ? input.method : "GET")).toUpperCase();
+        if (!["GET", "POST"].includes(method)) return;
+        const url = new URL(req ? input.url : input, origin);
+        const matches = [...active2.values()].filter((t3) => t3.handoff && t3.resume === url.href);
+        if (matches.length !== 1) return;
+        const t2 = matches[0];
+        t2.resume = "";
+        return t2;
+      } catch {
+      }
+    }
+    function socket(text) {
+      if (!active2.size) return;
+      for (const item of socketItems(text)) {
+        let parser = item.topic ? seenTopics.get(item.topic) : void 0;
+        if (!parser) {
+          const events2 = [];
+          const parse2 = decoder((s) => events2.push(s), () => events2.push({ issue: true }), () => [...active2.values()].some(readsTail));
+          parser = { events: events2, parse: parse2 };
+          if (item.topic) {
+            if (seenTopics.size >= 32) seenTopics.delete(seenTopics.keys().next().value);
+            seenTopics.set(item.topic, parser);
+          }
+        }
+        const { events, parse } = parser;
+        events.length = 0;
+        const input = item.text.trimStart();
+        if (input.startsWith("{") || input === "[DONE]") parse.accept(input);
+        else {
+          const reader = eventReader(parse.accept, parse.issue);
+          reader.push(input);
+          reader.end();
+        }
+        const matches = [...active2.values()].filter((t3) => {
+          if (item.cid && t3.cid && t3.cid !== item.cid) return false;
+          if (t3.cid && events.some((e) => e.cid && e.cid !== t3.cid)) return false;
+          if (t3.topic && item.topic && t3.topic !== item.topic) return false;
+          const coordinates = [item, ...events];
+          for (const k of ["exchange", "working"]) {
+            if (t3[k] && coordinates.some((e) => e[k] && e[k] !== t3[k])) return false;
+          }
+          return t3.topic && t3.topic === item.topic || coordinates.some((e) => t3.exchange && t3.exchange === e.exchange || t3.working && t3.working === e.working) || events.some((e) => t3.input && (t3.input === e.parent || t3.input === e.user) || t3.request && t3.request === e.request || t3.message && t3.message === e.message);
+        });
+        if (matches.length !== 1) {
+          events.length = 0;
+          continue;
+        }
+        const t2 = matches[0];
+        if (item.topic) t2.topic ||= item.topic;
+        t2.exchange ||= item.exchange;
+        t2.working ||= item.working;
+        for (const event of events) apply(t2, event, "ws");
+        if (events.some((e) => e.end || e.done)) {
+          if (item.topic) seenTopics.delete(item.topic);
+          finish(t2);
+        }
+        events.length = 0;
+      }
+    }
+    function expire() {
+      for (const t2 of active2.values()) if (clock() - t2.lastAt >= idleLimit) finish(t2, "timeout");
+    }
+    return { start, mergeRequest, apply, finish, endHTTP, resume, socket, expire, count: () => active2.size };
+  }
+
+  // src/preview.js
+  var { el, button, span } = elementFactory(document);
+  var zh = /^zh/i.test(navigator.language);
+  var t;
+  var prefs = preferences({ theme: matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light", lang: zh ? "zh" : "en" });
+  var tr = (one, two) => zh ? one : two;
+  var modelBox;
+  var active = "different";
+  var rows = [];
+  var timer;
+  var bar;
+  var pills;
+  var chosen;
+  var samples = {
+    different: { resolved_model_slug: "gpt-6", model_slug: "gpt-6.3-astra-wm" },
+    same: { resolved_model_slug: "gpt-6.3-astra-wm", model_slug: "gpt-6.3-astra-wm" },
+    unconfirmed: { model_slug: "gpt-6.3-astra-wm" },
+    self: {},
+    auto: { model_slug: "gpt-6.2-sol", resolved_model_slug: "gpt-6.2-sol", did_auto_switch_to_reasoning: true },
+    conflict: { model_slug: "gpt-6", resolved_model_slug: "gpt-6" }
+  };
+  var book = captureBook((raw) => {
+    const { record } = JSON.parse(raw);
+    rows = [record, ...rows.filter((x) => x.key !== record.key)].slice(0, 36);
+    modelBox?.render();
+  });
+  function simulate(which, delay = 0) {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    if (chosen) book.finish(chosen, "cancelled");
+    active = which;
+    [...pills?.children || []].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.option === active)));
+    const request = which === "auto" ? "auto" : "gpt-6.3-astra-wm";
+    const turn = book.start({ requested: request, effort: "high", ask: which === "self" ? "auto" : "" }, "/");
+    chosen = turn;
+    const play = () => {
+      const d = decoder((e) => book.apply(turn, e, "sse"), void 0, () => which === "self"), stream = eventReader(d.accept, d.issue);
+      const metadata = { model_slug: request };
+      if (which === "conflict") metadata.resolved_model_slug = "gpt-6.2-sol";
+      const events = [{ message: { author: { role: "assistant" }, metadata } }, { type: "server_ste_metadata", metadata: samples[which] }];
+      if (which === "self") events[0].message.content = { content_type: "text", parts: ["SaysWho: GPT-6"] };
+      for (const ev of events) stream.push("data: " + JSON.stringify(ev) + "\n\n");
+      stream.push("data: [DONE]\n\n");
+      stream.end();
+      book.endHTTP(turn);
+      chosen = null;
+    };
+    if (delay) timer = setTimeout(play, delay);
+    else play();
+  }
+  function init() {
+    t = translator(prefs.lang);
+    document.documentElement.lang = t.lang;
+    document.documentElement.dataset.theme = prefs.theme;
+    document.title = "SaysWho · " + tr("交互预览", "Interactive preview");
+    const brand = el("div", "brand", logo(), "SaysWho", span("tag", tr("交互预览", "Preview")));
+    const lang = button("nav-tool", zh ? "English" : "中文", () => {
+      zh = !zh;
+      prefs.lang = zh ? "zh" : "en";
+      init();
+    }, zh ? "English" : "中文");
+    const theme = prefs.theme === "light" ? t("dark") : t("light");
+    const swap = button("nav-tool", theme, () => {
+      prefs.theme = prefs.theme === "light" ? "dark" : "light";
+      init();
+    }, span("moon"), theme);
+    bar = el("header", "", brand, el("div", "tools", lang, swap));
+    const headline = el("h1", "", tr("这条回复，", "Which model"), el("br", ""), span("", tr("谁答的？", "answered?")));
+    const explain = el(
+      "p",
+      "blurb",
+      tr("选一个场景，对比请求和回复中的模型标识。", "Choose a scenario to compare model IDs."),
+      el("br", ""),
+      tr("展开「检测依据」，查看原始字段。", "Open Evidence to see the reported fields.")
+    );
+    pills = el("div", "choices");
+    for (const [key, title] of [
+      ["different", tr("标识不同", "Different IDs")],
+      ["same", tr("标识一致", "Matching IDs")],
+      ["self", tr("模型自报", "Self-report")],
+      ["auto", tr("自动模式", "Automatic")],
+      ["unconfirmed", tr("缺少路由", "Missing route")],
+      ["conflict", tr("字段冲突", "Conflicting IDs")]
+    ]) {
+      const n = button("option", title, () => {
+        modelBox.open();
+        simulate(key, 400);
+      }, span("disc " + key), title);
+      n.dataset.option = key;
+      n.setAttribute("aria-pressed", String(key === active));
+      pills.append(n);
+    }
+    const copy = el("div", "intro", headline, explain, pills);
+    const slot = el("div", "slot");
+    const stage = el("div", "stage", slot);
+    document.querySelector("#shell").replaceChildren(bar, el("main", "", copy, stage));
+    modelBox = panel(slot.attachShadow({ mode: "open" }), {
+      current: () => rows[0],
+      rows: () => rows,
+      prefs: () => prefs,
+      demo: true,
+      clear() {
+        rows = [];
+      },
+      set(p) {
+        prefs = preferences({ ...prefs, ...p });
+        if (p.lang) zh = translator(p.lang).lang === "zh-CN";
+        init();
+      }
+    }, "preview");
+  }
+  simulate("same");
+  simulate("unconfirmed");
+  simulate("different");
+  init();
+})();
+</script>
+</body></html>
